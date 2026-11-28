@@ -1,9 +1,10 @@
 /*! © 2026 Dr. Hassan Alduvayhi — All rights reserved.
-    SHAM Medical home screen (app-style home page) | v0.1.0 (ar/en/tr) | requires hawi-core.js v0.5
+    SHAM Medical home screen (app-style home page) | v0.1.1 (ar/en/tr) | requires hawi-core.js v0.5.2
+    v0.1.1: "My favourites" tile in the hero (count of hearts → /p/favourites.html)
     Page: <div data-hawi-app="home"></div> in the theme's "Top Widgets" section (home page only).
           The theme hides "Latest posts" (#Blog01) only while this app is on the page.
     Blocks, in order (data-order="hero,sections,daily,spec,rows,about" reorders or drops them):
-      hero     greeting · one search · "continue where you left off" (or a first step for new visitors) · review today · mistakes
+      hero     greeting · one search · "continue where you left off" (or a first step for new visitors) · review today · mistakes · favourites
       sections the site's sections as tiles (SECTIONS below; soon:1 = "coming soon")
       daily    case of the day: the same case for every visitor on a given day
       spec     browse by specialty
@@ -30,7 +31,8 @@
     search: 'M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13zM20 20l-4.8-4.8',
     play: 'M8 5v14l11-7z',
     arrow: 'M5 12h14M13 6l6 6-6 6',
-    spark: 'M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z'
+    spark: 'M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z',
+    heart: 'M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.7 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.3 0 5.6 3.1 4.3 6.6-1.8 4.8-9.3 9.4-9.3 9.4z'
   };
   function ic(n) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:100%;height:100%;max-width:none"><path d="' + P[n] + '"/></svg>'; }
 
@@ -77,6 +79,7 @@
     signup: B('أنشئ حساباً مجانياً ليُحفظ تقدّمك على كل أجهزتك', 'Create a free account to keep your progress on all devices', 'İlerlemeni tüm cihazlarında saklamak için ücretsiz hesap aç'),
     review: B('مراجعتك اليوم', 'Review today', 'Bugünkü tekrar'),
     cardsN: B('{n} بطاقة', '{n} cards', '{n} kart'), noRev: B('لا شيء مستحق', 'Nothing due', 'Bekleyen yok'),
+    favT: B('مفضّلتي', 'My favourites', 'Favorilerim'), favN: B('{n} محفوظ', '{n} saved', '{n} kayıtlı'), noFav: B('اضغط ♡ في أي صفحة', 'Tap ♡ on any page', 'Herhangi bir sayfada ♡'),
     mist: B('سجل أخطائي', 'My mistakes', 'Hatalarım'), mistN: B('{n} خطأ', '{n} mistakes', '{n} hata'), noMist: B('فارغ', 'Empty', 'Boş'),
     secT: B('الأقسام', 'Sections', 'Bölümler'), soon: B('قريباً', 'Soon', 'Yakında'),
     dailyT: B('تحدّي اليوم', 'Today\'s challenge', 'Günün meydan okuması'), dailyK: B('حالة اليوم', 'Case of the day', 'Günün vakası'),
@@ -107,6 +110,7 @@
     '.hwh-intro{grid-column:1/-1;margin:0;font-size:14px;line-height:1.8;color:var(--hw-muted)}' +
     '.hwh-sign{grid-column:1/-1;font:inherit;font-size:13px;color:var(--hw-accent-ink);background:none;border:0;padding:0;cursor:pointer;text-align:start;text-decoration:underline;text-underline-offset:3px}' +
     '.hwh-mini{display:flex;gap:10px;align-items:center;padding:12px;border-radius:16px;border:1px solid var(--hw-line);background:var(--hw-bg)}' +
+    '.hwh-mini.w{grid-column:1/-1}@media(min-width:640px){.hwh-g{grid-template-columns:repeat(3,1fr)}.hwh-mini.w{grid-column:auto}}' +
     '.hwh-mini .hwh-i{--s:36px}.hwh-mini small{display:block;font-size:12px;color:var(--hw-muted)}.hwh-mini b{display:block;font-size:14.5px}' +
     /* tiles */
     '.hwh-tiles{display:grid;gap:10px;grid-template-columns:1fr 1fr}@media(min-width:768px){.hwh-tiles{grid-template-columns:repeat(3,1fr)}}' +
@@ -189,6 +193,7 @@
         Object.keys(all).forEach(function (id) { var r = all[id]; if (r && r.u && r.t && (!last || r.at > last.r.at)) last = { app: app, r: r }; });
       });
       var due = H.cards.due(), nDue = due.rev + due.learn + Math.min(due.fresh, H.cards.pref().perDay), nMist = H.log.list().length;
+      var fa = H.prog('fav').all(), nFav = Object.keys(fa).filter(function (k) { return fa[k] && fa[k].on; }).length;
       var html = '<div class="hwh-hi"><small>' + bi(hi) + esc(name) + '</small><b>' + bi(L.ask) + '</b></div>' +
         '<form class="hwh-q" action="/search" method="get" role="search"><span>' + ic('search') + '</span><input type="search" name="q" autocomplete="off" aria-label="' + esc(H.t(L.ph)) + '" placeholder="' + esc(H.t(L.ph)) + '"></form>' +
         '<div class="hwh-g">';
@@ -202,7 +207,8 @@
           (u ? '' : '<button type="button" class="hwh-sign js-sign">' + bi(L.signup) + '</button>');
       }
       html += '<a class="hwh-mini" href="/p/cards.html">' + iBox('cards', '#d9730d') + '<span><small>' + bi(L.review) + '</small><b>' + bi(nDue ? T(L.cardsN, { n: nDue }) : L.noRev) + '</b></span></a>' +
-        '<a class="hwh-mini" href="/p/mistakes-log.html">' + iBox('log', '#c4352b') + '<span><small>' + bi(L.mist) + '</small><b>' + bi(nMist ? T(L.mistN, { n: nMist }) : L.noMist) + '</b></span></a></div>';
+        '<a class="hwh-mini" href="/p/mistakes-log.html">' + iBox('log', '#c4352b') + '<span><small>' + bi(L.mist) + '</small><b>' + bi(nMist ? T(L.mistN, { n: nMist }) : L.noMist) + '</b></span></a>' +
+        '<a class="hwh-mini w" href="/p/favourites.html">' + iBox('heart', '#d6336c') + '<span><small>' + bi(L.favT) + '</small><b>' + bi(nFav ? T(L.favN, { n: nFav }) : L.noFav) + '</b></span></a></div>';
       box.innerHTML = html;
       if (!last) daily().then(function (c) { var a = box.querySelector('.js-first'); if (c && a) a.href = c.u; });
     },
