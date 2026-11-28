@@ -1,8 +1,8 @@
 /*! © 2026 Dr. Hassan Alduvayhi — All rights reserved. Unauthorized copying or reuse is prohibited.
     Mind maps: collapsible tree (map + list views), touch pan / pinch zoom, RTL mirroring, notes with [[…]] tooltips,
-    related content by tag, favourites | v0.1.1 (ar/en/tr) | requires hawi-core.js v0.5
+    related content by tag, favourites | v0.1.2 (ar/en/tr) | requires hawi-core.js v0.5 (category: v0.5.4)
     Post: <div data-hawi-app="mindmap"><script type="text/hawi">HW1.…</script></div>
-    Data: { v:1, id, sp:{ar,en,tr}, t:{ar,en,tr}, root: NODE }
+    Data: { v:1, id, cat:'cardio', sp:{ar,en,tr}?, t:{ar,en,tr}, root: NODE }   (v0.1.2: cat = H.MM_CATS id; sp optional)
           NODE { n:{ar,en,tr} name, note?:{ar,en,tr} (supports **bold** and [[…]]), tag?: blogger label (related content),
                  red?: 1 life-threatening (rule out first), c?: [NODE…] children } */
 (function (w, d) {
@@ -111,14 +111,14 @@
 
     /* progress record: seen count + favourite (+ title/link for a future hub "my maps") */
     var rec = P.get(id) || {};
-    rec.n = (rec.n || 0) + 1; rec.t = data.t || null; rec.sp = data.sp || null; rec.u = H.path();
+    rec.n = (rec.n || 0) + 1; rec.t = data.t || null; rec.sp = data.sp || null; rec.c = H.mmCat ? H.mmCat(data) : null; rec.u = H.path();
     P.set(id, rec);
 
     mount.classList.add('hw-mm');
     mount.innerHTML = '<div class="hw-mm-top"><button type="button" class="hw-mm-ib" data-a="full" title="' + esc(H.t(L.full)) + '" aria-label="' + esc(H.t(L.full)) + '">' + ic('full') + '</button><span class="hw-mm-sp"></span><button type="button" class="hw-mm-ib hw-mm-fav" aria-pressed="' + (rec.fav ? 'true' : 'false') + '">' + ic('heart') + bi(L.fav) + '</button></div><div class="hw-mm-tabs"></div>';
     var favB = mount.querySelector('.hw-mm-fav');
     favB.setAttribute('aria-pressed', H.fav.has('mindmap', id) ? 'true' : 'false');
-    favB.addEventListener('click', function () { favB.setAttribute('aria-pressed', H.fav.toggle('mindmap', id, { t: data.t || null, u: H.path(), sp: data.sp || null }) ? 'true' : 'false'); });
+    favB.addEventListener('click', function () { favB.setAttribute('aria-pressed', H.fav.toggle('mindmap', id, { t: data.t || null, u: H.path(), sp: rec.c || null }) ? 'true' : 'false'); });
 
     var map = null;
     H.tabs(mount.querySelector('.hw-mm-tabs'), {

@@ -1,9 +1,10 @@
 /*! Core: i18n helpers (ar/en/tr), tabs engine, accordion, modal, storage (progress + mistakes log), related posts, tab order,
-    tooltip shortcodes [[…]] (loads hawi-tt.js on demand), SHAM Cards membership (H.cards) | v0.5.3
+    tooltip shortcodes [[…]] (loads hawi-tt.js on demand), SHAM Cards membership (H.cards) | v0.5.4
     v0.5: H.cards (add / has / off / due) + every new mistake in H.log becomes a card automatically (any app)
     v0.5.1: section crumb in the theme breadcrumb (H.SECTIONS): Home › Mind Maps › Internal Medicine
     v0.5.2: H.fav — one favourites store for every section (+ heart on section posts without an app, e.g. ECG lessons)
-    v0.5.3: heart on every post (theme "Read later" hidden site-wide) */
+    v0.5.3: heart on every post (theme "Read later" hidden site-wide)
+    v0.5.4: H.MM_CATS — mind map categories; on a map post the 3rd crumb = its category (Home › Mind Maps › Cardiology) */
 (function (w, d) {
   'use strict';
   var H = w.Hawi = w.Hawi || {};
@@ -549,6 +550,30 @@
     ['Mind Maps', '/p/mind-maps.html', { ar: 'الخرائط الذهنية', en: 'Mind Maps', tr: 'Zihin Haritaları' }],
     ['ECG', '/p/ecg-academy.html#lessons', { ar: 'أكاديمية تخطيط القلب', en: 'ECG Academy', tr: 'EKG Akademisi' }]
   ];
+  /* mind map categories (v0.5.4) — the map's own grouping, written once in the encoder ("# cat:") and carried by the
+     post's hidden card line "mm.<cat>.<nodes>.<red>". Not a Blogger label. NEW CATEGORY = one line here + one in the encoder. */
+  H.MM_CATS = {
+    cardio: { c: '#d0393e', n: { ar: 'أمراض القلب', en: 'Cardiology', tr: 'Kardiyoloji' } },
+    resp: { c: '#2f80c9', n: { ar: 'الأمراض التنفسية', en: 'Respiratory', tr: 'Göğüs Hastalıkları' } },
+    haem: { c: '#a8326e', n: { ar: 'أمراض الدم', en: 'Haematology', tr: 'Hematoloji' } },
+    gi: { c: '#c27c0e', n: { ar: 'الجهاز الهضمي', en: 'Gastroenterology', tr: 'Gastroenteroloji' } },
+    renal: { c: '#7a5ad1', n: { ar: 'أمراض الكلى', en: 'Renal', tr: 'Nefroloji' } },
+    endo: { c: '#0f9a8a', n: { ar: 'الغدد الصم', en: 'Endocrinology', tr: 'Endokrinoloji' } },
+    neuro: { c: '#4a5bd6', n: { ar: 'الأمراض العصبية', en: 'Neurology', tr: 'Nöroloji' } },
+    obgyn: { c: '#c2417a', n: { ar: 'النسائية والتوليد', en: 'Obstetrics & Gynaecology', tr: 'Kadın Hastalıkları ve Doğum' } },
+    derm: { c: '#b5603a', n: { ar: 'الأمراض الجلدية', en: 'Dermatology', tr: 'Dermatoloji' } },
+    msk: { c: '#5b7a2e', n: { ar: 'الجهاز العضلي الهيكلي', en: 'Musculoskeletal', tr: 'Kas-İskelet Sistemi' } },
+    psych: { c: '#6d5bd0', n: { ar: 'الطب النفسي', en: 'Psychiatry', tr: 'Psikiyatri' } },
+    ent: { c: '#1f8fb0', n: { ar: 'الأنف والأذن والحنجرة', en: 'Otolaryngology (ENT)', tr: 'Kulak Burun Boğaz' } },
+    ophth: { c: '#2a7d5f', n: { ar: 'طب العيون', en: 'Ophthalmology', tr: 'Göz Hastalıkları' } },
+    paeds: { c: '#d9730d', n: { ar: 'طب الأطفال', en: 'Paediatrics', tr: 'Çocuk Sağlığı ve Hastalıkları' } }
+  };
+  /* category of the map on this page: data.cat, else the hidden card line */
+  H.mmCat = function (data) {
+    var k = data && data.cat;
+    if (!k) { var sn = d.querySelector('.hw-snip'), m = sn && /‖\s*mm\.([a-z]+)\./.exec(sn.textContent); k = m && m[1]; }
+    return k && H.MM_CATS[k] ? k : null;
+  };
   /* every post: our heart replaces the theme's "Read later" (hidden by CSS; its labels attribute is still read by crumb());
      posts with their own heart (case, mind map) get none here (v0.5.3) */
   function postFav() {
@@ -570,15 +595,27 @@
     var html = '<a href="' + s[1] + '" itemprop="item"><span itemprop="name" style="display:none">' + H.esc(s[2].en) + '</span>' + H.bi(s[2]) + '</a><meta content="2" itemprop="position">';
     /* the theme already shows this section's own label (ECG): turn that crumb into the hub crumb */
     var same = bc.querySelector('.lb a[href$="/label/' + encodeURIComponent(s[0]) + '"]');
-    if (same) { same.parentNode.innerHTML = html; return; }
+    if (same) { var sl = same.parentNode; sl.innerHTML = html; if (s[0] === 'Mind Maps') catCrumb(bc, sl); return; }
     var it = d.createElement('div'); it.className = 'lb'; it.setAttribute('itemprop', 'itemListElement'); it.setAttribute('itemscope', ''); it.setAttribute('itemtype', 'https://schema.org/ListItem');
     it.innerHTML = html;
     var hm = bc.querySelector('.hm'); bc.insertBefore(it, hm ? hm.nextSibling : bc.firstChild);
+    if (s[0] === 'Mind Maps') catCrumb(bc, it);
     bc.querySelectorAll('.lb [itemprop=position]').forEach(function (m, i) { m.setAttribute('content', i + 2); });
+  }
+  /* mind map post: the theme's specialty crumb (or its fallback label) becomes the map's category, linking to the
+     filtered hub; no specialty crumb → the category is added after "Mind Maps" (v0.5.4) */
+  function catCrumb(bc, sec) {
+    var k = H.mmCat(), c = k && H.MM_CATS[k]; if (!c) return;
+    var html = '<a href="/p/mind-maps.html?cat=' + k + '" itemprop="item"><span itemprop="name" style="display:none">' + H.esc(c.n.en) + '</span>' + H.bi(c.n) + '</a><meta content="3" itemprop="position">';
+    var lbs = [].filter.call(bc.querySelectorAll('.lb'), function (x) { return x !== sec; }), last = lbs[lbs.length - 1];
+    if (last) { last.innerHTML = html; return; }
+    var it = d.createElement('div'); it.className = 'lb'; it.setAttribute('itemprop', 'itemListElement'); it.setAttribute('itemscope', ''); it.setAttribute('itemtype', 'https://schema.org/ListItem');
+    it.innerHTML = html; bc.insertBefore(it, sec.nextSibling);
   }
 
   /* plain posts (lessons, articles) written with [[…]] in the Blogger editor */
   function bootTT() { var pb = d.getElementById('postBody'); if (pb && pb.textContent.indexOf('[[') > -1) H.needTT(); }
-  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', function () { H.boot(); bootTT(); crumb(); postFav(); });
-  else setTimeout(function () { H.boot(); bootTT(); crumb(); postFav(); }, 0);
+  /* crumb() before boot: a map's card line (hw-snip, category) sits inside its app and is replaced when the app renders */
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', function () { crumb(); H.boot(); bootTT(); postFav(); });
+  else setTimeout(function () { crumb(); H.boot(); bootTT(); postFav(); }, 0);
 })(window, document);

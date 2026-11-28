@@ -1,7 +1,8 @@
-/*! Mind maps hub: all maps (search + specialty) · my maps (favourites + recent) | v0.1.1 (ar/en/tr) | requires hawi-core.js v0.4.1
-    Page: <div data-hawi-app="mindmaps"></div> ; tab order: data-order="maps,mine" ; tab in URL: #mine
-    Data: Blogger feed of label "Mind Maps" (title "ar | en | tr"; hidden hw-snip "ar ‖ en ‖ tr ‖ mm.<sp>.<nodes>.<red> ‖");
-          favourites/visits from H.prog('mindmap') (records carry t, sp, u, n, fav — written by hawi-mindmap.js). */
+/*! Mind maps hub: all maps (search + category) · my maps (favourites + recent) | v0.2.0 (ar/en/tr) | requires hawi-core.js v0.5.4
+    Page: <div data-hawi-app="mindmaps"></div> ; tab order: data-order="maps,mine" ; tab in URL: #mine ; category in URL: ?cat=cardio
+    Data: Blogger feed of label "Mind Maps" (title "ar | en | tr"; hidden hw-snip "ar ‖ en ‖ tr ‖ mm.<cat>.<nodes>.<red> ‖");
+          favourites/visits from H.prog('mindmap') (records carry t, c, u, n — written by hawi-mindmap.js).
+    v0.2.0: categories from H.MM_CATS (Cardiology, Respiratory…) replace the 5 specialties; old posts "mm.im…" still listed. */
 (function (w, d) {
   'use strict';
   var H = w.Hawi; if (!H || !H.prog || !H.order) return;
@@ -14,7 +15,9 @@
     og: { lb: 'Obstetrics and Gynecology', c: '#c2417a', n: B('النسائية والتوليد', 'Obstetrics and Gynecology', 'Kadın Hastalıkları ve Doğum') },
     sg: { lb: 'Surgery', c: '#2f6fd6', n: B('الجراحة', 'Surgery', 'Cerrahi') }
   };
-  var SPK = Object.keys(SP);
+  /* category of a map: H.MM_CATS id, or an old specialty code (im…) shown as before until the post is re-encoded */
+  var CAT = H.MM_CATS || {}, CK = Object.keys(CAT);
+  function grp(k) { return CAT[k] || SP[k] || null; }
   var L = {
     maps: B('الخرائط', 'Maps', 'Haritalar'), mine: B('خرائطي', 'My Maps', 'Haritalarım'), all: B('الكل', 'All', 'Tümü'),
     q: B('ابحث في الخرائط…', 'Search maps…', 'Haritalarda ara…'), n: B('خريطة', 'maps', 'harita'),
@@ -49,9 +52,9 @@
     var lk = (e.link || []).filter(function (l) { return l.rel === 'alternate'; })[0]; if (!lk) return null;
     var tp = String((e.title && e.title.$t) || '').split(' | ');
     var seg = String((e.summary && e.summary.$t) || '').split('‖').map(function (s) { return s.trim(); });
-    var tok = /^mm\.([a-z]{2})\.(\d+)\.(\d+)$/.exec(seg[3] || '') || [];
+    var tok = /^mm\.([a-z]+)\.(\d+)\.(\d+)$/.exec(seg[3] || '') || [];
     var labels = (e.category || []).map(function (c) { return c.term; });
-    var sp = tok[1] && SP[tok[1]] ? tok[1] : SPK.filter(function (k) { return labels.indexOf(SP[k].lb) > -1; })[0] || null;
+    var sp = tok[1] && grp(tok[1]) ? tok[1] : Object.keys(SP).filter(function (k) { return labels.indexOf(SP[k].lb) > -1; })[0] || null;
     var dsc = seg.length > 3 ? B(seg[0], seg[1], seg[2]) : B(seg[0], seg[0], seg[0]);
     return { u: pathOf(lk.href), t: B(tp[0], tp[1] || tp[0], tp[2] || tp[1] || tp[0]), d: dsc, sp: sp,
       nn: tok[2] ? +tok[2] : 0, nr: tok[3] ? +tok[3] : 0, at: Date.parse((e.published && e.published.$t) || '') || 0 };
@@ -68,7 +71,7 @@
   function recs() { var all = H.prog('mindmap').all(), by = {}; Object.keys(all).forEach(function (id) { var r = all[id]; if (r && r.u) { r._id = id; r.fav = H.fav.has('mindmap', id); by[r.u] = r; } }); return by; }
 
   function card(m, r, rm) {
-    var s = SP[m.sp] || { c: 'var(--hw-accent)', n: null }, meta = [];
+    var s = grp(m.sp) || { c: 'var(--hw-accent)', n: null }, meta = [];
     if (m.nn) meta.push('<span>' + m.nn + ' ' + bi(L.items) + '</span>');
     if (m.nr) meta.push('<span class="r">' + m.nr + ' ' + bi(L.red) + '</span>');
     if (r && r.fav) meta.push('<span>♥ ' + bi(L.fav) + '</span>');
@@ -82,7 +85,7 @@
   H.apps.mindmaps = function (mount) {
     if (!d.getElementById('hwm-css')) { var st = d.createElement('style'); st.id = 'hwm-css'; st.textContent = CSS; d.head.appendChild(st); }
     mount.innerHTML = '<div class="hw-case hwm"><div class="js-top"></div><p class="hwm-note">' + bi(L.local) + '</p></div>';
-    var f = { q: '', sp: '*' };
+    var q0 = /[?&]cat=([a-z]+)/.exec(location.search), f = { q: '', sp: q0 && CAT[q0[1]] ? q0[1] : '*' };
     var top = H.tabs(mount.querySelector('.js-top'), { variant: 'line', hash: true, tabs: H.order([
       { id: 'maps', label: L.maps, render: mapsTab }, { id: 'mine', label: L.mine, render: mineTab }
     ], mount.getAttribute('data-order')), onChange: function (id) { var x = top && top.panel(id); if (x && x._redraw) x._redraw(); } });
@@ -91,10 +94,11 @@
       p.innerHTML = '<p class="hwm-n">' + bi(L.loading) + '</p>';
       load().then(function (list) {
         var has = {}; list.forEach(function (m) { if (m.sp) has[m.sp] = 1; });
-        var sps = SPK.filter(function (k) { return has[k]; });
+        var sps = CK.filter(function (k) { return has[k]; }).concat(Object.keys(SP).filter(function (k) { return has[k]; }));
+        if (f.sp !== '*' && !has[f.sp]) f.sp = '*';
         p.innerHTML = '<input type="search" class="hwm-q" autocomplete="off">' +
           (sps.length > 1 ? '<div class="hwm-row">' + ['*'].concat(sps).map(function (k) {
-            return '<button type="button" class="hwm-chip" data-sp="' + k + '" aria-pressed="' + (f.sp === k) + '">' + (SP[k] ? '<i style="background:' + SP[k].c + '"></i>' + bi(SP[k].n) : bi(L.all)) + '</button>';
+            var g = grp(k); return '<button type="button" class="hwm-chip" data-sp="' + k + '" aria-pressed="' + (f.sp === k) + '">' + (g ? '<i style="background:' + g.c + '"></i>' + bi(g.n) : bi(L.all)) + '</button>';
           }).join('') + '</div>' : '') + '<p class="hwm-n js-n"></p><ul class="hwm-grid js-g"></ul>';
         var q = p.querySelector('.hwm-q'); q.value = f.q;
         function ph() { q.placeholder = H.t(L.q); } ph();
@@ -112,6 +116,7 @@
         p.addEventListener('click', function (e) {
           var b = e.target.closest('[data-sp]'); if (!b) return; f.sp = b.getAttribute('data-sp');
           p.querySelectorAll('[data-sp]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); draw();
+          try { history.replaceState(null, '', location.pathname + (CAT[f.sp] ? '?cat=' + f.sp : '') + location.hash); } catch (er) {}
         });
         p._redraw = draw; draw();
       }).catch(function () { p.innerHTML = '<section class="hw-card"><p>' + bi(L.fail) + '</p></section>'; });
@@ -120,7 +125,7 @@
     function mineTab(p) {
       function draw() {
         var P = H.prog('mindmap'), all = P.all(), rs = Object.keys(all).map(function (id) { var r = all[id]; if (r) { r._id = id; r.fav = H.fav.has('mindmap', id); } return r; }).filter(function (r) { return r && r.u; });
-        function m(r) { return { u: r.u, t: r.t || B(r.u, r.u, r.u), d: null, sp: r.sp && SP[r.sp] ? r.sp : null }; }
+        function m(r) { return { u: r.u, t: r.t || B(r.u, r.u, r.u), d: null, sp: r.c && CAT[r.c] ? r.c : null }; }
         var fv = rs.filter(function (r) { return r.fav; }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
         var rc = rs.slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); }).slice(0, 12);
         p.innerHTML = !rs.length ? '<p class="hwm-n">' + bi(L.empty) + '</p>' :
