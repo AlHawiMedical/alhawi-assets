@@ -3,7 +3,7 @@
     v0.5: H.cards (add / has / off / due) + every new mistake in H.log becomes a card automatically (any app)
     v0.5.1: section crumb in the theme breadcrumb (H.SECTIONS): Home › Mind Maps › Internal Medicine
     v0.5.2: H.fav — one favourites store for every section (+ heart on section posts without an app, e.g. ECG lessons)
-    v0.5.3: heart on every post (theme "Read later" hidden site-wide); header bookmark icon opens /p/favourites.html */
+    v0.5.3: heart on every post (theme "Read later" hidden site-wide) */
 (function (w, d) {
   'use strict';
   var H = w.Hawi = w.Hawi || {};
@@ -561,12 +561,6 @@
     lb.parentNode.insertBefore(fb, lb);
     H.fav.btn(fb, 'lesson', H.path(), { t: t, u: H.path() });
   }
-  /* the header bookmark icon opens "My favourites" instead of the theme's Read-later panel */
-  d.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('label[for=forBookmark]'); if (!b) return;
-    e.preventDefault(); e.stopPropagation(); location.href = H.FAVPAGE;
-  }, true);
-  H.FAVPAGE = '/p/favourites.html';
   function crumb() {
     var bc = d.querySelector('.brdCmb'), lb = d.querySelector('[data-bm-labels]');
     if (!bc || !lb || bc.getAttribute('data-hw')) return;

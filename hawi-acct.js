@@ -1,7 +1,8 @@
 /*! © 2026 Dr. Hassan Alduvayhi — All rights reserved. Unauthorized copying or reuse is prohibited.
     Accounts: header sign-in icon (every page), sign-in window (Google + email, ar/en/tr),
-    sync of progress + mistakes log with the account (Firestore) | v0.1.4 | uses hawi-core.js v0.4 (loaded on demand)
+    sync of progress + mistakes log with the account (Firestore) | v0.1.5 | uses hawi-core.js v0.4 (loaded on demand)
     v0.1.3: SHAM Cards icon in the header (every page) with the number of cards to review today
+    v0.1.5: header icon names follow the language (the event is on document); favourites heart icon → /p/favourites.html
     v0.1.4: header fits small phones (search icon hidden ≤500px — the bottom menu has search; smaller title ≤400px)
     Data: users/{uid} {name,email,photo,seen} (tier* is read, never written here) ·
           users/{uid}/apps/{app} {prog,log,train,data: JSON text, at, dev} — one document per app. */
@@ -566,14 +567,37 @@
   function cardsLater() { clearTimeout(cpT); cpT = setTimeout(cardsPaint, 300); }
   w.addEventListener('hawi:store', function (e) { if (/^cards(z)?:/.test(e.detail && e.detail.key || '')) cardsLater(); });
   w.addEventListener('storage', function (e) { if (!e.key || /^hawi:cards/.test(e.key)) cardsLater(); });
-  w.addEventListener('hawi:lang', cardsPaint);
+  d.addEventListener('hawi:lang', function () { cardsPaint(); headLabels(); });
   d.addEventListener('visibilitychange', function () { if (d.visibilityState === 'visible') cardsPaint(); });
   setInterval(cardsPaint, 5 * MIN);
+
+
+  /* ---------- v0.1.5: every header icon gets a name on hover (ar/en/tr); the bookmark icon becomes a heart that opens
+     "My favourites" (H.fav, hawi-core v0.5.2) instead of the theme's Read-later panel ---------- */
+  var FAV_URL = '/p/favourites.html';
+  var HSVG = '<svg class="line" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.7 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.3 0 5.6 3.1 4.3 6.6-1.8 4.8-9.3 9.4-9.3 9.4z"></path></svg>';
+  var HL = {
+    '.tSrch': { ar: 'البحث', en: 'Search', tr: 'Ara' },
+    '.tBkm': { ar: 'مفضّلتي', en: 'My favourites', tr: 'Favorilerim' },
+    '.hwAcct': { ar: 'حسابي', en: 'My account', tr: 'Hesabım' },
+    '.hwLang': { ar: 'اللغة', en: 'Language', tr: 'Dil' },
+    '.tMode': { ar: 'المظهر', en: 'Appearance', tr: 'Görünüm' }
+  };
+  function headLabels() {
+    var ul = d.querySelector('.headIc'); if (!ul) return;
+    Object.keys(HL).forEach(function (k) { var el = ul.querySelector(k); if (el) { el.title = txt(HL[k]); el.setAttribute('aria-label', el.title); } });
+  }
+  function favIcon() {
+    var b = d.querySelector('.headIc .tBkm'); if (!b || b.getAttribute('data-hw')) return;
+    b.setAttribute('data-hw', '1');
+    var sv = b.querySelector('svg'); if (sv) sv.outerHTML = HSVG;
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); location.href = FAV_URL; }, true);
+  }
 
   /* ---------- boot ---------- */
   function boot() {
     icon();
-    cardsIcon();
+    cardsIcon(); favIcon(); headLabels();
     var c = cache(), redirect = false;
     try { redirect = !!sessionStorage.getItem(RKEY); } catch (e) {}
     /* signed in: sync where the student actually works (apps, mistakes log) — other pages only show the avatar */
