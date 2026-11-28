@@ -1,11 +1,12 @@
 /*! Core: i18n helpers (ar/en/tr), tabs engine, accordion, modal, storage (progress + mistakes log), related posts, tab order,
-    tooltip shortcodes [[…]] (loads hawi-tt.js on demand), SHAM Cards membership (H.cards) | v0.5.1
+    tooltip shortcodes [[…]] (loads hawi-tt.js on demand), SHAM Cards membership (H.cards) | v0.5.2
     v0.5: H.cards (add / has / off / due) + every new mistake in H.log becomes a card automatically (any app)
-    v0.5.1: section crumb in the theme breadcrumb (H.SECTIONS): Home › Mind Maps › Internal Medicine */
+    v0.5.1: section crumb in the theme breadcrumb (H.SECTIONS): Home › Mind Maps › Internal Medicine
+    v0.5.2: H.fav — one favourites store for every section (+ heart on section posts without an app, e.g. ECG lessons) */
 (function (w, d) {
   'use strict';
   var H = w.Hawi = w.Hawi || {};
-  H.version = '0.5.1';
+  H.version = '0.5.2';
   /* where this file came from: sibling files (hawi-tt.js, hawi-glossary.json) load from the same folder with the same ?v= */
   (function () {
     var s = d.currentScript && d.currentScript.src || '', m = s.match(/^(.*\/)hawi-core\.js(\?[^#]*)?/);
@@ -501,6 +502,44 @@
       app(el, data);
     });
   };
+  /* ---------- favourites, one store for every section (v0.5.2) ----------
+     H.prog('fav') = account document apps/fav; record key '<app>:<id>' { app, id, t, u, sp, on: 1|0, at } —
+     removal keeps the record (on: 0) so the newest choice wins when devices merge. The page /p/favourites.html lists them.
+     apps now: case · mindmap · ecg (ECG case) · ecg-lib (library rhythm) · lesson (section post without its own app) */
+  var FAVL = { add: { ar: 'أضف إلى المفضلة', en: 'Add to favourites', tr: 'Favorilere ekle' }, del: { ar: 'أزل من المفضلة', en: 'Remove from favourites', tr: 'Favorilerden çıkar' } };
+  H.HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.7 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.3 0 5.6 3.1 4.3 6.6-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>';
+  H.fav = {
+    has: function (app, id) { var r = H.prog('fav').get(app + ':' + id); return !!(r && r.on); },
+    set: function (app, id, on, info) {
+      var P = H.prog('fav'), k = app + ':' + id, r = P.get(k) || { app: app, id: String(id) };
+      info = info || {}; ['t', 'u', 'sp'].forEach(function (f) { if (info[f] != null) r[f] = info[f]; });
+      r.on = on ? 1 : 0; P.set(k, r); return !!on;
+    },
+    toggle: function (app, id, info) { return H.fav.set(app, id, !H.fav.has(app, id), info); },
+    /* newest first; app optional */
+    list: function (app) {
+      var all = H.prog('fav').all();
+      return Object.keys(all).map(function (k) { return all[k]; }).filter(function (r) { return r && r.on && r.u && (!app || r.app === app); })
+        .sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    },
+    /* wire a <button>: heart icon, pressed state, trilingual label; preview = on screen only */
+    btn: function (b, app, id, info, preview) {
+      var on = !preview && H.fav.has(app, id);
+      if (!b.innerHTML.trim()) b.innerHTML = H.HEART;
+      function show() { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.title = H.t(on ? FAVL.del : FAVL.add); b.setAttribute('aria-label', b.title); }
+      show(); d.addEventListener('hawi:lang', show);
+      b.addEventListener('click', function (e) { e.preventDefault(); on = preview ? !on : H.fav.toggle(app, id, typeof info === 'function' ? info() : info); show(); });
+      return b;
+    }
+  };
+  /* older hearts: cases (case:data.fav by post path) and mind maps (fav in mindmap:prog) — copied once, old data kept */
+  H.migrate('fav-v1', function () {
+    var cf = (H.store.get('case:data', null) || {}).fav || {};
+    Object.keys(cf).forEach(function (u) { H.fav.set('case', u, 1, { t: cf[u] && cf[u].t, u: u }); });
+    var mm = H.prog('mindmap').all();
+    Object.keys(mm).forEach(function (id) { var r = mm[id]; if (r && r.fav && r.u) H.fav.set('mindmap', id, 1, { t: r.t, u: r.u, sp: r.sp }); });
+  });
+
   /* ---------- breadcrumb on section posts: Home › <section hub> › <specialty> (v0.5.1) ----------
      The theme's breadcrumb shows only the specialty (or ECG → label page). A post carrying a section label gets its
      section crumb linking to the section's hub page. NEW SECTION = one line here (label, hub page, name). */
@@ -515,6 +554,16 @@
     var labels; try { labels = JSON.parse(lb.getAttribute('data-bm-labels')) || []; } catch (e) { return; }
     var s = H.SECTIONS.filter(function (x) { return labels.indexOf(x[0]) > -1; })[0]; if (!s) return;
     bc.setAttribute('data-hw', '1');
+    /* section post: our heart replaces the theme's "Read later" (hidden by CSS; its labels attribute is still read above) */
+    d.documentElement.classList.add('hw-sec');
+    if (!d.querySelector('[data-hawi-app=case],[data-hawi-app=mindmap]')) {
+      var h1 = d.querySelector('h1.pTtl'), t = {};
+      H.LANGS.forEach(function (l) { var x = h1 && h1.querySelector('.lng-' + l); if (x) t[l] = x.textContent.trim(); });
+      if (!t.ar && h1) t.ar = t.en = h1.textContent.trim();
+      var fb = d.createElement('button'); fb.type = 'button'; fb.className = 'tIc hw-fav hw-pfav';
+      lb.parentNode.insertBefore(fb, lb);
+      H.fav.btn(fb, 'lesson', H.path(), { t: t, u: H.path() });
+    }
     var html = '<a href="' + s[1] + '" itemprop="item"><span itemprop="name" style="display:none">' + H.esc(s[2].en) + '</span>' + H.bi(s[2]) + '</a><meta content="2" itemprop="position">';
     /* the theme already shows this section's own label (ECG): turn that crumb into the hub crumb */
     var same = bc.querySelector('.lb a[href$="/label/' + encodeURIComponent(s[0]) + '"]');

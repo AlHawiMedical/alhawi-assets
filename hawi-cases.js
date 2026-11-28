@@ -118,7 +118,7 @@
   }
   /* favourites (set by the heart in each case, hawi-case v0.5): case:data {fav:{<post path>:{t, at}}} */
   var HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.7 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.3 0 5.6 3.1 4.3 6.6-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>';
-  function favs() { var x = H.store.get('case:data', null); return x && x.fav ? x.fav : {}; }
+  function favs() { var o = {}; (H.fav ? H.fav.list('case') : []).forEach(function (r) { o[r.u] = r; }); return o; } /* hawi-core v0.5.2 */
   var FV = {}; /* read once per redraw */
   /* progress records by post path */
   function scores() {

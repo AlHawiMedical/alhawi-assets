@@ -138,14 +138,10 @@
   var EXIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>';
   var HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.7 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.3 0 5.6 3.1 4.3 6.6-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>';
   /* favourites: case:data {v, fav:{<post path>:{t, at}}} — the 'data' kind syncs with the account; the hub reads it */
+  /* favourites: the shared store (hawi-core v0.5.2 H.fav, app 'case', id = post path); older case:data.fav migrated by core */
   var FAV = {
-    all: function () { var x = H.store.get('case:data', null); return x && x.fav ? x.fav : {}; },
-    has: function (u) { return !!FAV.all()[u]; },
-    toggle: function (u, t) {
-      var x = H.store.get('case:data', null) || { v: 1 }; x.fav = x.fav || {};
-      if (x.fav[u]) delete x.fav[u]; else x.fav[u] = { t: t || null, at: Date.now() };
-      H.store.set('case:data', x); return !!x.fav[u];
-    }
+    has: function (u) { return H.fav.has('case', u); },
+    toggle: function (u, t, sp) { return H.fav.toggle('case', u, { t: t || null, u: u, sp: sp || null }); }
   };
 
   /* original, neutral avatar (replace with the case image via data.image) */
@@ -309,7 +305,7 @@
         b.setAttribute('aria-label', H.t(on ? L.favDel : L.favAdd)); b.title = H.t(on ? L.favDel : L.favAdd);
       }
       show();
-      b.addEventListener('click', function () { on = pv ? !on : FAV.toggle(u, data.title); show(); });
+      b.addEventListener('click', function () { on = pv ? !on : FAV.toggle(u, data.title, data.specialty); show(); });
       d.addEventListener('hawi:lang', show);
     })();
 

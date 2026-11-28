@@ -1,4 +1,5 @@
-/*! ECG Academy: strip engine + Library + Cases + Practice + calipers + academy shell (tabs, deep links, related) | v0.7.3 (ar/en/tr) | requires hawi-core.js v0.4
+/*! ECG Academy: strip engine + Library + Cases + Practice + calipers + academy shell (tabs, deep links, related) | v0.7.4 (ar/en/tr) | requires hawi-core.js v0.4 (hearts: v0.5.2)
+   v0.7.4: favourite heart on library rhythms and ECG cases (H.fav)
    v0.7.3: calipers work on touch screens (no more stolen drag), wider grab area, the area between the lines can be dragged along the strip
    v0.7.2: lessons tab lists the oldest lesson first
    v0.7.1: tab order from the page (data-order)
@@ -550,7 +551,7 @@
     mount.classList.add('ecg');
     mount.innerHTML =
       '<section class="ecg-view">' +
-        '<div class="ecg-bar"><h3 class="js-name"></h3><div class="ecg-ctl">' +
+        '<div class="ecg-bar"><h3 class="js-name"></h3><button type="button" class="hw-fav js-fav"></button><div class="ecg-ctl">' +
           '<span class="ecg-seg" role="group"><button type="button" class="ecg-btn js-mode" data-m="monitor">' + H.bi(L.monitor) + '</button>' +
           '<button type="button" class="ecg-btn js-mode" data-m="paper">' + H.bi(L.paper) + '</button></span>' +
           '<button type="button" class="ecg-btn js-play"></button>' +
@@ -596,9 +597,16 @@
       var rw = mount.querySelector('.js-relw'); rw.innerHTML = '';
       if (H.related && cur.tags && cur.tags.length) { var rb = d.createElement('div'); rw.appendChild(rb); H.related(rb, cur.tags); }
     }
+    /* favourite heart (hawi-core v0.5.2): a fresh button per rhythm drops the previous rhythm's listener */
+    function favFor(it) {
+      if (!H.fav) return;
+      var ob = mount.querySelector('.js-fav'), nb = ob.cloneNode(false); ob.parentNode.replaceChild(nb, ob);
+      H.fav.btn(nb, 'ecg-lib', it.id, { t: it.name, u: H.path() + '#library/' + it.id });
+    }
     function select(it, scroll) {
       cur = it; pref.id = it.id; H.store.set(key, pref); setHash('library/' + it.id);
       mount.querySelector('.js-name').innerHTML = H.bi(it.short || it.name);
+      favFor(it);
       if (mon) mon.set(it.strip); else renderStage();
       renderMore();
       mount.querySelectorAll('.ecg-item').forEach(function (b) { b.setAttribute('aria-current', String(b.getAttribute('data-id') === it.id)); });
@@ -631,7 +639,7 @@
     });
 
     mount.querySelector('.js-name').innerHTML = H.bi(cur.short || cur.name);
-    renderStage(); renderMore();
+    favFor(cur); renderStage(); renderMore();
     E.active = function () { return { mon: mon, mode: mode, cur: cur }; }; /* test/debug hook */
     return {
       cur: function () { return cur.id; },
@@ -835,6 +843,7 @@
     '.ecg-cbtn.is-done{border-color:var(--hw-ok);background:var(--hw-ok-soft)}' +
     '.ecg-back{margin:0 0 12px;min-height:40px;padding:6px 14px;font-size:14px}' +
     '.ecg-ch{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px;font-size:16px}' +
+    '.ecg-bar h3{flex-basis:calc(100% - 48px)}.ecg-ch .hw-fav{margin:0;margin-inline-start:auto}.ecg-bar .hw-fav{margin:0;color:rgba(255,255,255,.8)}.ecg-bar .hw-fav:hover{background:rgba(255,255,255,.12);color:#fff}.ecg-bar .hw-fav[aria-pressed=true]{color:#ff9e94}' +
     '.ecg-story{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--hw-bg-soft);line-height:1.8;font-size:15px}' +
     '.ecg-dots{display:flex;gap:6px;margin:12px 0 10px}' +
     '.ecg-dots i{flex:1;height:6px;border-radius:99px;background:var(--hw-line)}' +
@@ -993,13 +1002,14 @@
       var R = seeded(c.id), dx = [ans.dx].concat((c.distract || []).filter(function (x) { return byId[x] && x !== ans.dx; }));
       for (var k = dx.length - 1; k > 0; k--) { var j = Math.floor(R() * (k + 1)), tmp = dx[k]; dx[k] = dx[j]; dx[j] = tmp; }
       panel.innerHTML = '<button type="button" class="hw-btn ecg-back js-back">' + H.bi(CL.back) + '</button>' +
-        '<div class="ecg-ch"><b>' + H.bi(caseName(c)) + '</b>' + lvl(c) + '</div>' +
+        '<div class="ecg-ch"><b>' + H.bi(caseName(c)) + '</b>' + lvl(c) + '<button type="button" class="hw-fav js-cfav"></button></div>' +
         (c.story ? '<p class="ecg-story">' + H.bi(c.story) + '</p>' : '') +
         '<section class="ecg-view">' + E.paper(c.strip, { seconds: CASE_SEC, seed: seed }) + '<p class="ecg-hint">' + H.bi(L.hint) + '</p></section>' +
         '<div class="ecg-dots" aria-hidden="true">' + steps.map(function () { return '<i></i>'; }).join('') + '</div>' +
         '<section class="hw-card ecg-q js-q" aria-live="polite"></section>';
       panel.querySelector('.js-back').addEventListener('click', function () { var s = setOf(c.set); if (s) showSet(s); else showList(); top(); });
       calipers(panel.querySelector('.ecg-view'));
+      if (H.fav) H.fav.btn(panel.querySelector('.js-cfav'), 'ecg', c.id, function () { var x = cInfo(c); return { t: x.t, u: x.u }; });
       var qBox = panel.querySelector('.js-q'), dots = panel.querySelectorAll('.ecg-dots i');
       function paintDots() { dots.forEach(function (el, x) { var s = steps[x]; el.className = s in got ? (got[s] === ans[s] ? 'ok' : 'bad') : (x === i ? 'cur' : ''); }); }
       function ask() {

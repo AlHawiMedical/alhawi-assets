@@ -65,7 +65,7 @@
       .catch(function (e) { cache = null; throw e; });
     return cache;
   }
-  function recs() { var all = H.prog('mindmap').all(), by = {}; Object.keys(all).forEach(function (id) { var r = all[id]; if (r && r.u) { r._id = id; by[r.u] = r; } }); return by; }
+  function recs() { var all = H.prog('mindmap').all(), by = {}; Object.keys(all).forEach(function (id) { var r = all[id]; if (r && r.u) { r._id = id; r.fav = H.fav.has('mindmap', id); by[r.u] = r; } }); return by; }
 
   function card(m, r, rm) {
     var s = SP[m.sp] || { c: 'var(--hw-accent)', n: null }, meta = [];
@@ -119,7 +119,7 @@
 
     function mineTab(p) {
       function draw() {
-        var P = H.prog('mindmap'), all = P.all(), rs = Object.keys(all).map(function (id) { var r = all[id]; r._id = id; return r; }).filter(function (r) { return r && r.u; });
+        var P = H.prog('mindmap'), all = P.all(), rs = Object.keys(all).map(function (id) { var r = all[id]; if (r) { r._id = id; r.fav = H.fav.has('mindmap', id); } return r; }).filter(function (r) { return r && r.u; });
         function m(r) { return { u: r.u, t: r.t || B(r.u, r.u, r.u), d: null, sp: r.sp && SP[r.sp] ? r.sp : null }; }
         var fv = rs.filter(function (r) { return r.fav; }).sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
         var rc = rs.slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); }).slice(0, 12);
@@ -129,7 +129,7 @@
       }
       p.addEventListener('click', function (e) {
         var b = e.target.closest('[data-rm]'); if (!b) return; e.preventDefault();
-        var P = H.prog('mindmap'), id = b.getAttribute('data-rm'), r = P.get(id); if (r) { r.fav = false; P.set(id, r); } draw();
+        H.fav.set('mindmap', b.getAttribute('data-rm'), 0); draw();
       });
       p._redraw = draw; draw();
     }

@@ -117,9 +117,8 @@
     mount.classList.add('hw-mm');
     mount.innerHTML = '<div class="hw-mm-top"><button type="button" class="hw-mm-ib" data-a="full" title="' + esc(H.t(L.full)) + '" aria-label="' + esc(H.t(L.full)) + '">' + ic('full') + '</button><span class="hw-mm-sp"></span><button type="button" class="hw-mm-ib hw-mm-fav" aria-pressed="' + (rec.fav ? 'true' : 'false') + '">' + ic('heart') + bi(L.fav) + '</button></div><div class="hw-mm-tabs"></div>';
     var favB = mount.querySelector('.hw-mm-fav');
-    favB.addEventListener('click', function () {
-      var r = P.get(id) || {}; r.fav = r.fav ? 0 : 1; P.set(id, r); favB.setAttribute('aria-pressed', r.fav ? 'true' : 'false');
-    });
+    favB.setAttribute('aria-pressed', H.fav.has('mindmap', id) ? 'true' : 'false');
+    favB.addEventListener('click', function () { favB.setAttribute('aria-pressed', H.fav.toggle('mindmap', id, { t: data.t || null, u: H.path(), sp: data.sp || null }) ? 'true' : 'false'); });
 
     var map = null;
     H.tabs(mount.querySelector('.hw-mm-tabs'), {
