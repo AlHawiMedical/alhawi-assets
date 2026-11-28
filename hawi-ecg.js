@@ -1,4 +1,5 @@
-/*! ECG Academy: strip engine + Library + Cases + Practice + calipers + academy shell (tabs, deep links, related) | v0.7.2 (ar/en/tr) | requires hawi-core.js v0.4
+/*! ECG Academy: strip engine + Library + Cases + Practice + calipers + academy shell (tabs, deep links, related) | v0.7.3 (ar/en/tr) | requires hawi-core.js v0.4
+   v0.7.3: calipers work on touch screens (no more stolen drag), wider grab area, the area between the lines can be dragged along the strip
    v0.7.2: lessons tab lists the oldest lesson first
    v0.7.1: tab order from the page (data-order)
    v0.7: cases progress + mistakes through the shared H.prog('ecg') / H.log (read by the general log page); keys ecg:train, ecg:pref; old data migrated once */
@@ -1143,6 +1144,7 @@
     note: B('كل شريط مولَّد جديد: السرعة والفواصل تتغيّر في كل مرة، والنُّظم التي تخطئ فيها تتكرر أكثر.', 'Every strip is newly generated: rate and intervals change each time, and rhythms you miss come up more often.', 'Her şerit yeni üretilir: hız ve aralıklar her seferinde değişir; yanıldığınız ritimler daha sık gelir.'),
     cal: B('الفرجار', 'Calipers', 'Pergel'),
     calHint: B('اسحب الخطّين على الشريط.', 'Drag the two lines on the strip.', 'Şerit üzerindeki iki çizgiyi sürükleyin.'),
+    calTip: B('اسحب خطّاً لتغيير المسافة، أو اسحب المنطقة بينهما لنقلها كاملة على الشريط.', 'Drag a line to change the distance, or drag the area between them to move it along the strip.', 'Mesafeyi değiştirmek için bir çizgiyi, şerit boyunca taşımak için aradaki alanı sürükleyin.'),
     calRead: B('المسافة {d} ثانية ({s} مربعاً صغيراً) ← 60 ÷ {d} ≈ {r} في الدقيقة', 'Distance {d} s ({s} small squares) → 60 ÷ {d} ≈ {r}/min', 'Mesafe {d} sn ({s} küçük kare) → 60 ÷ {d} ≈ dakikada {r}')
   };
   E.TL = TL;
@@ -1154,52 +1156,84 @@
     '.ecg-tbar .hw-btn{min-height:36px;padding:4px 12px;font-size:13.5px}.ecg-tbar .hw-btn[aria-pressed=true]{background:var(--hw-accent-soft);border-color:var(--hw-accent);color:var(--hw-accent-ink)}' +
     '.ecg-calr{font-size:13.5px;color:var(--hw-accent-ink);font-weight:700}' +
     '.ecg-cal line{stroke:var(--hw-accent-deep,#0a7a6b);stroke-width:.35;stroke-dasharray:1 .6}.ecg-cal .h{fill:transparent;cursor:ew-resize;touch-action:none}' +
-    '.ecg-cal circle{fill:var(--hw-accent-deep,#0a7a6b)}.ecg-cal .band{fill:color-mix(in srgb,var(--hw-accent) 8%,transparent)}' +
+    '.ecg-cal circle{fill:var(--hw-accent-deep,#0a7a6b)}.ecg-cal .band{fill:color-mix(in srgb,var(--hw-accent) 8%,transparent);cursor:grab;touch-action:none}' +
+    '.ecg-cal.is-drag .band{fill:color-mix(in srgb,var(--hw-accent) 16%,transparent);cursor:grabbing}' +
+    '.ecg-calt{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--hw-muted)}' +
     '.ecg-weak{margin:10px 0 0;font-size:13.5px;color:var(--hw-muted);line-height:1.8}.ecg-weak a{font-weight:700}';
 
-  /* ---------- calipers on any E.paper strip inside `box`; returns the toolbar element ---------- */
+  /* ---------- calipers on any E.paper strip inside `box`; returns the toolbar element ----------
+     v0.7.3 (touch): the whole strip is the hit area while calipers are on — the nearest line within ~22px is grabbed,
+     a touch between the lines moves both (marching calipers: same distance, new place); touchstart is cancelled only
+     on a hit, so the browser no longer steals the drag to scroll the strip (that ended it after a few mm), and a swipe
+     elsewhere still scrolls; dragging near the strip's edge scrolls it */
   function calipers(box) {
     var bar = d.createElement('div'); bar.className = 'ecg-tbar';
     bar.innerHTML = '<button type="button" class="hw-btn js-cal" aria-pressed="false">' + H.bi(TL.cal) + '</button><span class="ecg-calr js-calr"></span>';
     box.appendChild(bar);
-    var btn = bar.querySelector('.js-cal'), out = bar.querySelector('.js-calr'), g = null;
-    function svg() { return box.querySelector('.ecg-paper svg'); }
+    var btn = bar.querySelector('.js-cal'), out = bar.querySelector('.js-calr'), g = null, sv = null, unbind = null;
     function read(xa, xb) {
       var dm = Math.abs(xb - xa), s = dm / 25;
-      out.innerHTML = H.bi(s < 0.04 ? TL.calHint : T(TL.calRead, { d: nb(s), s: nb(Math.round(dm * 2) / 2, (Math.round(dm * 2) / 2) % 1 ? 1 : 0), r: Math.round(60 / s) }));
+      out.innerHTML = H.bi(s < 0.04 ? TL.calHint : T(TL.calRead, { d: nb(s), s: nb(Math.round(dm * 2) / 2, (Math.round(dm * 2) / 2) % 1 ? 1 : 0), r: Math.round(60 / s) })) +
+        '<small class="ecg-calt">' + H.bi(TL.calTip) + '</small>';
     }
     function on() {
-      var sv = svg(); if (!sv) return;
-      var vb = sv.viewBox.baseVal, W = vb.width, Hh = vb.height, NS = 'http://www.w3.org/2000/svg', x = [40, 60];
+      sv = box.querySelector('.ecg-paper svg'); if (!sv) return;
+      var paper = sv.parentNode, vb = sv.viewBox.baseVal, W = vb.width, Hh = vb.height, NS = 'http://www.w3.org/2000/svg', MIN = 10, MAX = W - 0.5;
+      var k0 = sv.getBoundingClientRect().width / W || 1, x0 = clamp(Math.round(paper.scrollLeft / k0) + 30, MIN, MAX - 20), x = [x0, x0 + 20], drag = null;
       g = d.createElementNS(NS, 'g'); g.setAttribute('class', 'ecg-cal');
       g.innerHTML = '<rect class="band" y="0" height="' + Hh + '"/>' + [0, 1].map(function (i) {
-        return '<g data-i="' + i + '"><line y1="0" y2="' + Hh + '"/><circle r="1.1" cy="2"/><rect class="h" y="0" width="5" height="' + Hh + '"/></g>'; }).join('');
+        return '<g data-i="' + i + '"><line y1="0" y2="' + Hh + '"/><circle r="1.5" cy="1.8"/><circle r="1.5" cy="' + (Hh - 1.8) + '"/><rect class="h" y="0" width="5" height="' + Hh + '"/></g>'; }).join('');
       sv.appendChild(g);
       function place() {
-        g.querySelectorAll('g[data-i]').forEach(function (k) {
-          var xi = x[+k.getAttribute('data-i')];
-          k.querySelector('line').setAttribute('x1', xi); k.querySelector('line').setAttribute('x2', xi);
-          k.querySelector('circle').setAttribute('cx', xi); k.querySelector('.h').setAttribute('x', xi - 2.5);
+        g.querySelectorAll('g[data-i]').forEach(function (kk) {
+          var xi = x[+kk.getAttribute('data-i')], ln = kk.querySelector('line');
+          ln.setAttribute('x1', xi); ln.setAttribute('x2', xi);
+          kk.querySelectorAll('circle').forEach(function (c) { c.setAttribute('cx', xi); });
+          kk.querySelector('.h').setAttribute('x', xi - 2.5);
         });
         var band = g.querySelector('.band'); band.setAttribute('x', Math.min(x[0], x[1])); band.setAttribute('width', Math.abs(x[1] - x[0]));
         read(x[0], x[1]);
       }
-      g.querySelectorAll('g[data-i]').forEach(function (k) {
-        var i = +k.getAttribute('data-i'), h = k.querySelector('.h');
-        h.addEventListener('pointerdown', function (e) {
-          e.preventDefault(); try { h.setPointerCapture(e.pointerId); } catch (er) {}
-          function mv(ev) {
-            var pt = sv.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
-            var p = pt.matrixTransform(sv.getScreenCTM().inverse());
-            x[i] = clamp(Math.round(p.x * 4) / 4, 10, W - 0.5); place();
-          }
-          function up() { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); }
-          h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
-        });
-      });
+      function ux(cx) { var pt = sv.createSVGPoint(); pt.x = cx; pt.y = 0; return pt.matrixTransform(sv.getScreenCTM().inverse()).x; }
+      /* what a press at clientX grabs: line 0/1 (nearest within tol px), 'band' (between the lines), or null */
+      function hit(cx, tol) {
+        var u = ux(cx), k = sv.getBoundingClientRect().width / W || 1, t = tol / k;
+        var d0 = Math.abs(u - x[0]), d1 = Math.abs(u - x[1]), i = d0 <= d1 ? 0 : 1;
+        if (Math.min(d0, d1) <= t) return { i: i, u: u };
+        if (u > Math.min(x[0], x[1]) && u < Math.max(x[0], x[1])) return { i: 'band', u: u };
+        return null;
+      }
+      function ts(e) { if (e.touches.length === 1 && hit(e.touches[0].clientX, 22)) e.preventDefault(); }
+      function pd(e) {
+        if (drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        var h0 = hit(e.clientX, e.pointerType === 'mouse' ? 8 : 22); if (!h0) return;
+        e.preventDefault(); try { sv.setPointerCapture(e.pointerId); } catch (er) {}
+        drag = { id: e.pointerId, i: h0.i, u: h0.u, a: x[0], b: x[1] };
+        g.classList.add('is-drag');
+      }
+      function pm(e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        var pr = paper.getBoundingClientRect(), u, dl;
+        if (e.clientX < pr.left + 28) paper.scrollLeft -= 8; else if (e.clientX > pr.right - 28) paper.scrollLeft += 8;
+        u = ux(e.clientX);
+        if (drag.i === 'band') {
+          dl = clamp(u - drag.u, MIN - Math.min(drag.a, drag.b), MAX - Math.max(drag.a, drag.b));
+          x[0] = Math.round((drag.a + dl) * 4) / 4; x[1] = Math.round((drag.b + dl) * 4) / 4;
+        } else x[drag.i] = clamp(Math.round(((drag.i ? drag.b : drag.a) + u - drag.u) * 4) / 4, MIN, MAX); /* keeps the finger's offset: the line does not jump under the finger */
+        place();
+      }
+      function pu(e) { if (!drag || e.pointerId !== drag.id) return; drag = null; g.classList.remove('is-drag'); }
+      sv.addEventListener('touchstart', ts, { passive: false });
+      sv.addEventListener('pointerdown', pd); sv.addEventListener('pointermove', pm);
+      sv.addEventListener('pointerup', pu); sv.addEventListener('pointercancel', pu);
+      unbind = function () {
+        sv.removeEventListener('touchstart', ts, { passive: false });
+        sv.removeEventListener('pointerdown', pd); sv.removeEventListener('pointermove', pm);
+        sv.removeEventListener('pointerup', pu); sv.removeEventListener('pointercancel', pu);
+      };
       place();
     }
-    function off() { if (g) g.remove(); g = null; out.innerHTML = ''; }
+    function off() { if (unbind) unbind(); unbind = null; if (g) g.remove(); g = null; out.innerHTML = ''; }
     btn.addEventListener('click', function () { var v = btn.getAttribute('aria-pressed') !== 'true'; btn.setAttribute('aria-pressed', String(v)); if (v) on(); else off(); });
     return bar;
   }
