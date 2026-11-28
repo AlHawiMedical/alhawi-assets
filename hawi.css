@@ -312,5 +312,5 @@ html[dir=rtl] .js-finish svg{transform:scaleX(-1)}
 }
 /* ---------- v0.3.0: favourites everywhere (H.fav) — filled heart when on; the theme's "Read later" hidden on section posts ---------- */
 .hw-fav[aria-pressed=true] svg *{fill:currentColor!important}
-.hw-sec .bm-button{display:none!important}
+.bm-button{display:none!important}
 .hw-pfav{width:34px;height:34px;margin:0}.hw-pfav svg{width:20px;height:20px}

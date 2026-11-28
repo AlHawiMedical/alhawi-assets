@@ -12,7 +12,7 @@
     mindmap: B('الخرائط الذهنية', 'Mind Maps', 'Zihin Haritaları'),
     'ecg-lib': B('مكتبة النظم', 'Rhythm Library', 'Ritim Kütüphanesi'),
     ecg: B('حالات تخطيط القلب', 'ECG Cases', 'EKG Vakaları'),
-    lesson: B('الدروس', 'Lessons', 'Dersler')
+    lesson: B('الدروس والمقالات', 'Lessons & articles', 'Dersler ve yazılar')
   };
   var L = {
     all: B('الكل', 'All', 'Tümü'), n: B('في المفضلة', 'saved', 'kayıtlı'),

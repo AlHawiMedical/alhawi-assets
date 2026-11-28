@@ -1,12 +1,13 @@
 /*! Core: i18n helpers (ar/en/tr), tabs engine, accordion, modal, storage (progress + mistakes log), related posts, tab order,
-    tooltip shortcodes [[…]] (loads hawi-tt.js on demand), SHAM Cards membership (H.cards) | v0.5.2
+    tooltip shortcodes [[…]] (loads hawi-tt.js on demand), SHAM Cards membership (H.cards) | v0.5.3
     v0.5: H.cards (add / has / off / due) + every new mistake in H.log becomes a card automatically (any app)
     v0.5.1: section crumb in the theme breadcrumb (H.SECTIONS): Home › Mind Maps › Internal Medicine
-    v0.5.2: H.fav — one favourites store for every section (+ heart on section posts without an app, e.g. ECG lessons) */
+    v0.5.2: H.fav — one favourites store for every section (+ heart on section posts without an app, e.g. ECG lessons)
+    v0.5.3: heart on every post (theme "Read later" hidden site-wide); header bookmark icon opens /p/favourites.html */
 (function (w, d) {
   'use strict';
   var H = w.Hawi = w.Hawi || {};
-  H.version = '0.5.2';
+  H.version = '0.5.3';
   /* where this file came from: sibling files (hawi-tt.js, hawi-glossary.json) load from the same folder with the same ?v= */
   (function () {
     var s = d.currentScript && d.currentScript.src || '', m = s.match(/^(.*\/)hawi-core\.js(\?[^#]*)?/);
@@ -548,22 +549,30 @@
     ['Mind Maps', '/p/mind-maps.html', { ar: 'الخرائط الذهنية', en: 'Mind Maps', tr: 'Zihin Haritaları' }],
     ['ECG', '/p/ecg-academy.html#lessons', { ar: 'أكاديمية تخطيط القلب', en: 'ECG Academy', tr: 'EKG Akademisi' }]
   ];
+  /* every post: our heart replaces the theme's "Read later" (hidden by CSS; its labels attribute is still read by crumb());
+     posts with their own heart (case, mind map) get none here (v0.5.3) */
+  function postFav() {
+    var lb = d.querySelector('[data-bm-labels]'); if (!lb || d.querySelector('.hw-pfav')) return;
+    if (d.querySelector('[data-hawi-app=case],[data-hawi-app=mindmap]')) return;
+    var h1 = d.querySelector('h1.pTtl'), t = {};
+    H.LANGS.forEach(function (l) { var x = h1 && h1.querySelector('.lng-' + l); if (x) t[l] = x.textContent.trim(); });
+    if (!t.ar && h1) t.ar = t.en = h1.textContent.trim();
+    var fb = d.createElement('button'); fb.type = 'button'; fb.className = 'tIc hw-fav hw-pfav';
+    lb.parentNode.insertBefore(fb, lb);
+    H.fav.btn(fb, 'lesson', H.path(), { t: t, u: H.path() });
+  }
+  /* the header bookmark icon opens "My favourites" instead of the theme's Read-later panel */
+  d.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('label[for=forBookmark]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation(); location.href = H.FAVPAGE;
+  }, true);
+  H.FAVPAGE = '/p/favourites.html';
   function crumb() {
     var bc = d.querySelector('.brdCmb'), lb = d.querySelector('[data-bm-labels]');
     if (!bc || !lb || bc.getAttribute('data-hw')) return;
     var labels; try { labels = JSON.parse(lb.getAttribute('data-bm-labels')) || []; } catch (e) { return; }
     var s = H.SECTIONS.filter(function (x) { return labels.indexOf(x[0]) > -1; })[0]; if (!s) return;
     bc.setAttribute('data-hw', '1');
-    /* section post: our heart replaces the theme's "Read later" (hidden by CSS; its labels attribute is still read above) */
-    d.documentElement.classList.add('hw-sec');
-    if (!d.querySelector('[data-hawi-app=case],[data-hawi-app=mindmap]')) {
-      var h1 = d.querySelector('h1.pTtl'), t = {};
-      H.LANGS.forEach(function (l) { var x = h1 && h1.querySelector('.lng-' + l); if (x) t[l] = x.textContent.trim(); });
-      if (!t.ar && h1) t.ar = t.en = h1.textContent.trim();
-      var fb = d.createElement('button'); fb.type = 'button'; fb.className = 'tIc hw-fav hw-pfav';
-      lb.parentNode.insertBefore(fb, lb);
-      H.fav.btn(fb, 'lesson', H.path(), { t: t, u: H.path() });
-    }
     var html = '<a href="' + s[1] + '" itemprop="item"><span itemprop="name" style="display:none">' + H.esc(s[2].en) + '</span>' + H.bi(s[2]) + '</a><meta content="2" itemprop="position">';
     /* the theme already shows this section's own label (ECG): turn that crumb into the hub crumb */
     var same = bc.querySelector('.lb a[href$="/label/' + encodeURIComponent(s[0]) + '"]');
@@ -576,6 +585,6 @@
 
   /* plain posts (lessons, articles) written with [[…]] in the Blogger editor */
   function bootTT() { var pb = d.getElementById('postBody'); if (pb && pb.textContent.indexOf('[[') > -1) H.needTT(); }
-  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', function () { H.boot(); bootTT(); crumb(); });
-  else setTimeout(function () { H.boot(); bootTT(); crumb(); }, 0);
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', function () { H.boot(); bootTT(); crumb(); postFav(); });
+  else setTimeout(function () { H.boot(); bootTT(); crumb(); postFav(); }, 0);
 })(window, document);
