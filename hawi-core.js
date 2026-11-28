@@ -1,10 +1,11 @@
 /*! Core: i18n helpers (ar/en/tr), tabs engine, accordion, modal, storage (progress + mistakes log), related posts, tab order,
-    tooltip shortcodes [[…]] (loads hawi-tt.js on demand), SHAM Cards membership (H.cards) | v0.5.0
-    v0.5: H.cards (add / has / off / due) + every new mistake in H.log becomes a card automatically (any app) */
+    tooltip shortcodes [[…]] (loads hawi-tt.js on demand), SHAM Cards membership (H.cards) | v0.5.1
+    v0.5: H.cards (add / has / off / due) + every new mistake in H.log becomes a card automatically (any app)
+    v0.5.1: section crumb in the theme breadcrumb (H.SECTIONS): Home › Mind Maps › Internal Medicine */
 (function (w, d) {
   'use strict';
   var H = w.Hawi = w.Hawi || {};
-  H.version = '0.5.0';
+  H.version = '0.5.1';
   /* where this file came from: sibling files (hawi-tt.js, hawi-glossary.json) load from the same folder with the same ?v= */
   (function () {
     var s = d.currentScript && d.currentScript.src || '', m = s.match(/^(.*\/)hawi-core\.js(\?[^#]*)?/);
@@ -500,8 +501,32 @@
       app(el, data);
     });
   };
+  /* ---------- breadcrumb on section posts: Home › <section hub> › <specialty> (v0.5.1) ----------
+     The theme's breadcrumb shows only the specialty (or ECG → label page). A post carrying a section label gets its
+     section crumb linking to the section's hub page. NEW SECTION = one line here (label, hub page, name). */
+  H.SECTIONS = [
+    ['Clinical Cases', '/p/clinical-cases.html', { ar: 'الحالات السريرية', en: 'Clinical Cases', tr: 'Klinik Vakalar' }],
+    ['Mind Maps', '/p/mind-maps.html', { ar: 'الخرائط الذهنية', en: 'Mind Maps', tr: 'Zihin Haritaları' }],
+    ['ECG', '/p/ecg-academy.html#lessons', { ar: 'أكاديمية تخطيط القلب', en: 'ECG Academy', tr: 'EKG Akademisi' }]
+  ];
+  function crumb() {
+    var bc = d.querySelector('.brdCmb'), lb = d.querySelector('[data-bm-labels]');
+    if (!bc || !lb || bc.getAttribute('data-hw')) return;
+    var labels; try { labels = JSON.parse(lb.getAttribute('data-bm-labels')) || []; } catch (e) { return; }
+    var s = H.SECTIONS.filter(function (x) { return labels.indexOf(x[0]) > -1; })[0]; if (!s) return;
+    bc.setAttribute('data-hw', '1');
+    var html = '<a href="' + s[1] + '" itemprop="item"><span itemprop="name" style="display:none">' + H.esc(s[2].en) + '</span>' + H.bi(s[2]) + '</a><meta content="2" itemprop="position">';
+    /* the theme already shows this section's own label (ECG): turn that crumb into the hub crumb */
+    var same = bc.querySelector('.lb a[href$="/label/' + encodeURIComponent(s[0]) + '"]');
+    if (same) { same.parentNode.innerHTML = html; return; }
+    var it = d.createElement('div'); it.className = 'lb'; it.setAttribute('itemprop', 'itemListElement'); it.setAttribute('itemscope', ''); it.setAttribute('itemtype', 'https://schema.org/ListItem');
+    it.innerHTML = html;
+    var hm = bc.querySelector('.hm'); bc.insertBefore(it, hm ? hm.nextSibling : bc.firstChild);
+    bc.querySelectorAll('.lb [itemprop=position]').forEach(function (m, i) { m.setAttribute('content', i + 2); });
+  }
+
   /* plain posts (lessons, articles) written with [[…]] in the Blogger editor */
   function bootTT() { var pb = d.getElementById('postBody'); if (pb && pb.textContent.indexOf('[[') > -1) H.needTT(); }
-  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', function () { H.boot(); bootTT(); });
-  else setTimeout(function () { H.boot(); bootTT(); }, 0);
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', function () { H.boot(); bootTT(); crumb(); });
+  else setTimeout(function () { H.boot(); bootTT(); crumb(); }, 0);
 })(window, document);
