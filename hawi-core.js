@@ -1,12 +1,13 @@
 /*! Core: i18n helpers (ar/en/tr), tabs engine, accordion, modal, storage (progress + mistakes log), related posts, tab order,
-    tooltip shortcodes [[…]] (loads hawi-tt.js on demand), SHAM Cards membership (H.cards) | v0.5.5
+    tooltip shortcodes [[…]] (loads hawi-tt.js on demand), SHAM Cards membership (H.cards) | v0.5.6
     v0.5: H.cards (add / has / off / due) + every new mistake in H.log becomes a card automatically (any app)
     v0.5.1: section crumb in the theme breadcrumb (H.SECTIONS): Home › Mind Maps › Internal Medicine
     v0.5.2: H.fav — one favourites store for every section (+ heart on section posts without an app, e.g. ECG lessons)
     v0.5.3: heart on every post (theme "Read later" hidden site-wide)
     v0.5.4: H.MM_CATS — mind map categories; on a map post the 3rd crumb = its category (Home › Mind Maps › Cardiology)
     v0.5.5: mind maps join the log and the cards — H.mmBranches (stable branch keys); H.log.put(…, {only}) for partial
-            attempts; a mistake may point to an existing card (m.card) instead of a log:… snapshot card */
+            attempts; a mistake may point to an existing card (m.card) instead of a log:… snapshot card
+    v0.5.6: an icon per mind map category (MM_CATS[k].i) + H.mmIco(k, px) — used by the home page and the mind maps hub */
 (function (w, d) {
   'use strict';
   var H = w.Hawi = w.Hawi || {};
@@ -559,22 +560,29 @@
     ['ECG', '/p/ecg-academy.html#lessons', { ar: 'أكاديمية تخطيط القلب', en: 'ECG Academy', tr: 'EKG Akademisi' }]
   ];
   /* mind map categories (v0.5.4) — the map's own grouping, written once in the encoder ("# cat:") and carried by the
-     post's hidden card line "mm.<cat>.<nodes>.<red>". Not a Blogger label. NEW CATEGORY = one line here + one in the encoder. */
+     post's hidden card line "mm.<cat>.<nodes>.<red>". Not a Blogger label. NEW CATEGORY = one line here (colour, icon path, name) + one in the encoder. */
   H.MM_CATS = {
-    cardio: { c: '#d0393e', n: { ar: 'أمراض القلب', en: 'Cardiology', tr: 'Kardiyoloji' } },
-    resp: { c: '#2f80c9', n: { ar: 'الأمراض التنفسية', en: 'Respiratory', tr: 'Göğüs Hastalıkları' } },
-    haem: { c: '#a8326e', n: { ar: 'أمراض الدم', en: 'Haematology', tr: 'Hematoloji' } },
-    gi: { c: '#c27c0e', n: { ar: 'الجهاز الهضمي', en: 'Gastroenterology', tr: 'Gastroenteroloji' } },
-    renal: { c: '#7a5ad1', n: { ar: 'أمراض الكلى', en: 'Renal', tr: 'Nefroloji' } },
-    endo: { c: '#0f9a8a', n: { ar: 'الغدد الصم', en: 'Endocrinology', tr: 'Endokrinoloji' } },
-    neuro: { c: '#4a5bd6', n: { ar: 'الأمراض العصبية', en: 'Neurology', tr: 'Nöroloji' } },
-    obgyn: { c: '#c2417a', n: { ar: 'النسائية والتوليد', en: 'Obstetrics & Gynaecology', tr: 'Kadın Hastalıkları ve Doğum' } },
-    derm: { c: '#b5603a', n: { ar: 'الأمراض الجلدية', en: 'Dermatology', tr: 'Dermatoloji' } },
-    msk: { c: '#5b7a2e', n: { ar: 'الجهاز العضلي الهيكلي', en: 'Musculoskeletal', tr: 'Kas-İskelet Sistemi' } },
-    psych: { c: '#6d5bd0', n: { ar: 'الطب النفسي', en: 'Psychiatry', tr: 'Psikiyatri' } },
-    ent: { c: '#1f8fb0', n: { ar: 'الأنف والأذن والحنجرة', en: 'Otolaryngology (ENT)', tr: 'Kulak Burun Boğaz' } },
-    ophth: { c: '#2a7d5f', n: { ar: 'طب العيون', en: 'Ophthalmology', tr: 'Göz Hastalıkları' } },
-    paeds: { c: '#d9730d', n: { ar: 'طب الأطفال', en: 'Paediatrics', tr: 'Çocuk Sağlığı ve Hastalıkları' } }
+    cardio: { c: '#d0393e', i: 'M19.5 13.57l-7.5 7.43l-2.9-2.87M3 10a5 5 0 0 1 9-3a5 5 0 1 1 7.5 6.57M3 13h2l2 3l2-6l1 3h3', n: { ar: 'أمراض القلب', en: 'Cardiology', tr: 'Kardiyoloji' } },
+    resp: { c: '#2f80c9', i: 'M6.08 20c1.61 0 2.92-1.34 2.92-2.98v-9.76c0-.7-.55-1.26-1.23-1.26c-.21 0-.41.05-.59.15l-.13.08c-1.46 1.06-2.43 2.65-3.4 5.82c-.42 1.37-.64 2.96-.65 4.78c-.01 1.67 1.26 3.05 2.88 3.16zM17.92 20c-1.61 0-2.92-1.34-2.92-2.98v-9.76c0-.7.55-1.26 1.23-1.26c.2 0 .4.05.58.15l.13.08c1.46 1.06 2.43 2.65 3.41 5.82c.42 1.37.64 2.96.65 4.78c.01 1.67-1.26 3.05-2.88 3.16zM9 12a3 3 0 0 0 3-3a3 3 0 0 0 3 3M12 4v5', n: { ar: 'الأمراض التنفسية', en: 'Respiratory', tr: 'Göğüs Hastalıkları' } },
+    haem: { c: '#a8326e', i: 'M12 3.5s-6 6.6-6 11a6 6 0 0 0 12 0c0-4.4-6-11-6-11zM9.5 15a2.5 2.5 0 0 0 2.5 2.5', n: { ar: 'أمراض الدم', en: 'Haematology', tr: 'Hematoloji' } },
+    gi: { c: '#c27c0e', i: 'M10 3v3c0 1.7-1.3 2.5-2.6 3.4C5.8 10.5 5 12 5 14a6 6 0 0 0 6 6h2a6 6 0 0 0 6-6v-1a4 4 0 0 0-4-4h-1a2 2 0 0 1-2-2V3', n: { ar: 'الجهاز الهضمي', en: 'Gastroenterology', tr: 'Gastroenteroloji' } },
+    renal: { c: '#7a5ad1', i: 'M8 3.5C5 3.5 3.5 7 3.5 11.5S5 20.5 8 20.5c2 0 3.5-1.6 3.5-3.6c0-1.6-1.5-2.4-1.5-4.9s1.5-3.3 1.5-4.9c0-2-1.5-3.6-3.5-3.6zM16 3.5c3 0 4.5 3.5 4.5 8s-1.5 9-4.5 9c-2 0-3.5-1.6-3.5-3.6c0-1.6 1.5-2.4 1.5-4.9s-1.5-3.3-1.5-4.9c0-2 1.5-3.6 3.5-3.6z', n: { ar: 'أمراض الكلى', en: 'Renal', tr: 'Nefroloji' } },
+    endo: { c: '#0f9a8a', i: 'M12 7v10M12 10c-1-3-3-5-5-5c-2 0-3 2-3 5.5S5.5 19 8 19c2 0 3.5-2 4-4c.5 2 2 4 4 4c2.5 0 4-3 4-8.5S19 5 17 5c-2 0-4 2-5 5z', n: { ar: 'الغدد الصم', en: 'Endocrinology', tr: 'Endokrinoloji' } },
+    neuro: { c: '#4a5bd6', i: 'M15.5 13a3.5 3.5 0 0 0-3.5 3.5v1a3.5 3.5 0 0 0 7 0v-1.8M8.5 13a3.5 3.5 0 0 1 3.5 3.5v1a3.5 3.5 0 0 1-7 0v-1.8M17.5 16a3.5 3.5 0 0 0 0-7h-.5M19 9.3v-2.8a3.5 3.5 0 0 0-7 0M6.5 16a3.5 3.5 0 0 1 0-7h.5M5 9.3v-2.8a3.5 3.5 0 0 1 7 0v10', n: { ar: 'الأمراض العصبية', en: 'Neurology', tr: 'Nöroloji' } },
+    obgyn: { c: '#c2417a', i: 'M5 6c1.5 0 2 1 2.5 2.5S9 12 12 12s4-2 4.5-3.5S17.5 6 19 6M7.5 8.5c0 3 1.5 5 2.5 6V20h4v-5.5c1-1 2.5-3 2.5-6M3 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0', n: { ar: 'النسائية والتوليد', en: 'Obstetrics & Gynaecology', tr: 'Kadın Hastalıkları ve Doğum' } },
+    derm: { c: '#b5603a', i: 'M3 9c2-1.5 4-1.5 6 0s4 1.5 6 0s4-1.5 6 0M3 9v10h18V9M3 14h18M8 17h.01M15 17h.01M10 4v3.5M15.5 3.5v3.5', n: { ar: 'الأمراض الجلدية', en: 'Dermatology', tr: 'Dermatoloji' } },
+    msk: { c: '#5b7a2e', i: 'M15 3a3 3 0 0 1 3 3a3 3 0 1 1-2.12 5.12l-4.76 4.76a3 3 0 1 1-5.12 2.3v-.18h-.18a3 3 0 1 1 2.3-5.12l4.76-4.76a3 3 0 0 1 2.12-5.12z', n: { ar: 'الجهاز العضلي الهيكلي', en: 'Musculoskeletal', tr: 'Kas-İskelet Sistemi' } },
+    psych: { c: '#6d5bd0', i: 'M15.5 20v-2.5h2a1.5 1.5 0 0 0 1.5-1.5v-2.5l1.6-.6c.4-.2.5-.6.3-1L19 9a7 7 0 0 0-14 1.5c0 2.2 1 4 2.5 5.3V20M10 9.5a2 2 0 1 1 2 2v1M12 15v.01', n: { ar: 'الطب النفسي', en: 'Psychiatry', tr: 'Psikiyatri' } },
+    ent: { c: '#1f8fb0', i: 'M6 10a7 7 0 1 1 13 3.6a10 10 0 0 1-2 2a8 8 0 0 0-2 3a4.5 4.5 0 0 1-6.8 1.4M10 10a3 3 0 1 1 5 2.2', n: { ar: 'الأنف والأذن والحنجرة', en: 'Otolaryngology (ENT)', tr: 'Kulak Burun Boğaz' } },
+    ophth: { c: '#2a7d5f', i: 'M10 12a2 2 0 1 0 4 0a2 2 0 0 0-4 0M21 12c-2.4 4-5.4 6-9 6s-6.6-2-9-6c2.4-4 5.4-6 9-6s6.6 2 9 6', n: { ar: 'طب العيون', en: 'Ophthalmology', tr: 'Göz Hastalıkları' } },
+    paeds: { c: '#d9730d', i: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 0 0 5 0M12 3a2 2 0 0 0 0 4', n: { ar: 'طب الأطفال', en: 'Paediatrics', tr: 'Çocuk Sağlığı ve Hastalıkları' } }
+  };
+  /* v0.5.6: the category icon (24×24 stroke path in MM_CATS[k].i) as inline SVG; a map with no category gets the
+     generic mind map icon. Inline width/height + max-width:none: the theme shrinks every svg otherwise (rule §7-21). */
+  H.mmIco = function (k, px) {
+    var c = k && H.MM_CATS[k], s = (px || 24) + 'px';
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:' + s + ';height:' + s + ';max-width:none;flex:none"><path d="' +
+      (c && c.i || 'M10 12h-3M7 12v-5h3M7 12v5h3M10 5h8v4h-8zM10 15h8v4h-8zM3 10h4v4h-4z') + '"/></svg>';
   };
   /* branches of a map = its card / quiz items (v0.5.5): every node with children, root first, reading order.
      Key = the English name made url-safe ('Non-ischaemic' -> 'non-ischaemic'), so inserting or reordering nodes keeps

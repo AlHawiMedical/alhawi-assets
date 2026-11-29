@@ -1,6 +1,7 @@
 /*! © 2026 Dr. Hassan Alduvayhi — All rights reserved.
-    SHAM Medical home screen (app-style home page) | v0.1.1 (ar/en/tr) | requires hawi-core.js v0.5.2
+    SHAM Medical home screen (app-style home page) | v0.1.2 (ar/en/tr) | requires hawi-core.js v0.5.2 (category icons: v0.5.6)
     v0.1.1: "My favourites" tile in the hero (count of hearts → /p/favourites.html)
+    v0.1.2: mind maps row = compact cards with no picture: category icon + category + title + items · critical (mm: 1 in ROWS)
     Page: <div data-hawi-app="home"></div> in the theme's "Top Widgets" section (home page only).
           The theme hides "Latest posts" (#Blog01) only while this app is on the page.
     Blocks, in order (data-order="hero,sections,daily,spec,rows,about" reorders or drops them):
@@ -48,7 +49,7 @@
   /* newest posts per content type (Blogger label → row) */
   var ROWS = [
     { lb: 'Clinical Cases', ic: 'cases', c: '#0c9784', u: '/p/clinical-cases.html', n: B('أحدث الحالات', 'New cases', 'Yeni vakalar') },
-    { lb: 'Mind Maps', ic: 'mindmaps', c: '#6d5bd0', u: '/p/mind-maps.html', n: B('أحدث الخرائط الذهنية', 'New mind maps', 'Yeni zihin haritaları') },
+    { lb: 'Mind Maps', ic: 'mindmaps', mm: 1, c: '#6d5bd0', u: '/p/mind-maps.html', n: B('أحدث الخرائط الذهنية', 'New mind maps', 'Yeni zihin haritaları') },
     { lb: 'ECG', ic: 'ecg', c: '#c4352b', u: '/p/ecg-academy.html', n: B('أحدث دروس تخطيط القلب', 'New ECG lessons', 'Yeni EKG dersleri') }
   ];
   /* apps whose H.prog records {t, u, at} feed "continue where you left off" */
@@ -133,6 +134,11 @@
     '.hwh-pc{scroll-snap-align:start;display:grid;grid-template-rows:auto 1fr;border-radius:16px;overflow:hidden;border:1px solid var(--hw-line);background:var(--hw-bg)}' +
     '.hwh-pc>span{display:grid;place-items:center;aspect-ratio:16/9;background:color-mix(in srgb,var(--c) 12%,transparent);color:var(--c)}.hwh-pc>span>span{width:44px;height:44px}' +
     '.hwh-pc img{width:100%;height:100%;object-fit:cover;display:block}.hwh-pc b{display:block;padding:10px 12px 12px;font-size:14px;line-height:1.5}' +
+    /* mind map cards (no picture) */
+    '.hwh-mc{scroll-snap-align:start;display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;border:1px solid var(--hw-line);background:var(--hw-bg);min-width:0}' +
+    '.hwh-mc:hover{border-color:var(--c)}.hwh-mc .hwh-i{--s:44px;padding:0}.hwh-mc>span:last-child{min-width:0}' +
+    '.hwh-mc small{display:block;font-size:12px;font-weight:600;color:var(--c)}.hwh-mc b{display:block;font-size:14.5px;line-height:1.45;margin:1px 0 2px}' +
+    '.hwh-mc i{display:block;font-style:normal;font-size:12px;color:var(--hw-muted)}.hwh-mc em{font-style:normal;color:#c4352b;font-weight:600}' +
     /* about */
     '.hwh-ab{padding:18px;border-radius:18px;background:var(--hw-accent-soft);border:1px solid var(--hw-line)}.hwh-ab b{display:block;font-size:16.5px;margin-bottom:6px}' +
     '.hwh-ab p{margin:0 0 12px;font-size:14px;line-height:1.85;color:var(--hw-muted)}.hwh-ab .hwh-btns{display:flex;flex-wrap:wrap;gap:8px}' +
@@ -160,6 +166,7 @@
     var tp = String((e.title && e.title.$t) || '').split(' | ');
     var seg = String((e.summary && e.summary.$t) || '').split('‖').map(function (s) { return s.trim(); });
     var tok = /^([a-z]{2})-(\d)-(\d+)-([mf])$/.exec(seg[3] || '') || [];
+    var mm = /^mm\.([a-z]+)\.(\d+)\.(\d+)$/.exec(seg[3] || '') || [];  /* mind map card line: mm.<category>.<items>.<critical> */
     var labels = (e.category || []).map(function (c) { return c.term; });
     var sp = tok[1] && SP[tok[1]] ? tok[1] : SPK.filter(function (k) { return labels.indexOf(SP[k].lb) > -1; })[0] || null;
     var th = e.media$thumbnail && e.media$thumbnail.url;
@@ -167,8 +174,22 @@
       u: path, t: { ar: tp[0], en: tp[1] || tp[0], tr: tp[2] || tp[1] || tp[0] },
       cc: seg.length > 3 ? { ar: seg[0], en: seg[1], tr: seg[2] } : null,
       sp: sp, lv: tok[2] ? +tok[2] : 0, age: tok[3] || '', sex: tok[4] || '',
-      img: th ? th.replace(/\/s\d+(-c)?\//, '/w640-h360-c/') : ''
+      img: th ? th.replace(/\/s\d+(-c)?\//, '/w640-h360-c/') : '',
+      mc: mm[1] && H.MM_CATS && H.MM_CATS[mm[1]] ? mm[1] : null, nn: mm[2] ? +mm[2] : 0, nr: mm[3] ? +mm[3] : 0
     };
+  }
+  /* "43 items" with Arabic number agreement (3–10 عناصر, 11–99 عنصراً) */
+  function nItems(n) {
+    var r = n % 100, ar = n === 1 ? 'عنصر واحد' : n === 2 ? 'عنصران' : n + (r >= 3 && r <= 10 ? ' عناصر' : r >= 11 ? ' عنصراً' : ' عنصر');
+    return B(ar, n + (n === 1 ? ' item' : ' items'), n + ' öğe');
+  }
+  /* a mind map in the newest row: no picture — the category icon says what it is about */
+  function mapCard(p, row) {
+    var g = p.mc && H.MM_CATS[p.mc], col = g ? g.c : row.c, meta = [];
+    if (p.nn) meta.push(bi(nItems(p.nn)));
+    if (p.nr) meta.push('<em>' + bi(B(p.nr + ' خطرة', p.nr + ' critical', p.nr + ' kritik')) + '</em>');
+    return '<a class="hwh-mc" style="--c:' + col + '" href="' + esc(p.u) + '"><span class="hwh-i">' + (H.mmIco ? H.mmIco(p.mc, 24) : ic(row.ic)) + '</span><span>' +
+      (g ? '<small>' + bi(g.n) + '</small>' : '') + '<b>' + bi(p.t) + '</b>' + (meta.length ? '<i>' + meta.join(' · ') + '</i>' : '') + '</span></a>';
   }
   /* case of the day: same pick for every visitor on a given (local) day, stable while the list does not change */
   function dayNo() { var t = new Date(); return Math.floor(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5); }
@@ -243,6 +264,7 @@
         feed(row.lb, 6).then(function (list) {
           if (!list.length) { el.remove(); return; }
           el.innerHTML = '<h2 class="hwh-h">' + bi(row.n) + '<a href="' + esc(row.u) + '">' + bi(L.all) + '</a></h2><div class="hwh-row">' + list.map(function (p) {
+            if (row.mm) return mapCard(p, row);
             var col = p.sp && SP[p.sp] ? SP[p.sp].c : row.c;
             return '<a class="hwh-pc" style="--c:' + col + '" href="' + esc(p.u) + '"><span>' + (p.img ? '<img src="' + esc(p.img) + '" alt="" loading="lazy">' : '<span>' + ic(row.ic) + '</span>') + '</span><b>' + bi(p.t) + '</b></a>';
           }).join('') + '</div>';
