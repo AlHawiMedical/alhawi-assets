@@ -1,14 +1,16 @@
 /*! Core: i18n helpers (ar/en/tr), tabs engine, accordion, modal, storage (progress + mistakes log), related posts, tab order,
-    tooltip shortcodes [[…]] (loads hawi-tt.js on demand), SHAM Cards membership (H.cards) | v0.5.4
+    tooltip shortcodes [[…]] (loads hawi-tt.js on demand), SHAM Cards membership (H.cards) | v0.5.5
     v0.5: H.cards (add / has / off / due) + every new mistake in H.log becomes a card automatically (any app)
     v0.5.1: section crumb in the theme breadcrumb (H.SECTIONS): Home › Mind Maps › Internal Medicine
     v0.5.2: H.fav — one favourites store for every section (+ heart on section posts without an app, e.g. ECG lessons)
     v0.5.3: heart on every post (theme "Read later" hidden site-wide)
-    v0.5.4: H.MM_CATS — mind map categories; on a map post the 3rd crumb = its category (Home › Mind Maps › Cardiology) */
+    v0.5.4: H.MM_CATS — mind map categories; on a map post the 3rd crumb = its category (Home › Mind Maps › Cardiology)
+    v0.5.5: mind maps join the log and the cards — H.mmBranches (stable branch keys); H.log.put(…, {only}) for partial
+            attempts; a mistake may point to an existing card (m.card) instead of a log:… snapshot card */
 (function (w, d) {
   'use strict';
   var H = w.Hawi = w.Hawi || {};
-  H.version = '0.5.3';
+  H.version = '0.5.5';
   /* where this file came from: sibling files (hawi-tt.js, hawi-glossary.json) load from the same folder with the same ?v= */
   (function () {
     var s = d.currentScript && d.currentScript.src || '', m = s.match(/^(.*\/)hawi-core\.js(\?[^#]*)?/);
@@ -155,10 +157,12 @@
      entry { id:'app:item:ref', app, it, k:'miss'|'bad'|'step', ref, x:{ar,en,tr} short text, t:{..} item title,
              tags:[], sp, lv, u: path (+#hash) to retry, c: times repeated, at, d: app data }
      H.log.put(app, item, mistakes[{k, ref, x, d}], info{t, tags, sp, lv, u}) keeps the LAST attempt only:
-     mistakes no longer made are removed, repeated ones get c+1. Max H.log.MAX per app (oldest dropped). */
+     mistakes no longer made are removed, repeated ones get c+1. Max H.log.MAX per app (oldest dropped).
+     v0.5.5: info.only = [refs] — a partial attempt (e.g. one part of a mind map) replaces only those refs;
+             m.card = 'source:key' — the mistake's card is that existing card (no copied log:… card). */
   H.log = {
     MAX: 2000,
-    APPS: ['case', 'ecg'],
+    APPS: ['case', 'ecg', 'mindmap'],
     _load: function (app) { var x = H.store.get(app + ':log', null); return x && x.e ? x : { v: 1, e: {} }; },
     put: function (app, item, list, info) {
       var x = H.log._load(app), now = Date.now(), keep = {}, fresh = [];
@@ -171,9 +175,11 @@
           tags: (info.tags || []).slice(0, 8), sp: info.sp || null, lv: info.lv || 0, u: info.u || H.path(),
           c: old ? (old.c || 1) + 1 : 1, at: now, d: m.d || null
         };
+        if (m.card) x.e[id].card = String(m.card);
         fresh.push(x.e[id]);
       });
-      Object.keys(x.e).forEach(function (id) { if (x.e[id].it === item && !keep[id]) delete x.e[id]; });
+      var only = info.only ? info.only.map(String) : null;
+      Object.keys(x.e).forEach(function (id) { if (x.e[id].it === item && !keep[id] && (!only || only.indexOf(x.e[id].ref) > -1)) delete x.e[id]; });
       var ids = Object.keys(x.e);
       if (ids.length > H.log.MAX) {
         ids.sort(function (a, b) { return x.e[a].at - x.e[b].at; }).slice(0, ids.length - H.log.MAX).forEach(function (id) { delete x.e[id]; });
@@ -237,14 +243,15 @@
     fromLog: function (list) {
       if (!H.cards.pref().auto) return;
       function load(k) { var x = H.store.get(k, null); return x && x.r ? x : { v: 1, r: {} }; }
-      var x = load('cards:prog'), zs = load('cardz:prog'), now = Date.now(), n = 0;
+      var x = load('cards:prog'), zs = load('cardz:prog'), now = Date.now(), n = 0, zw = 0;
       list.forEach(function (e) {
-        var ref = 'log:' + e.id, r = x.r[ref], z = { k: e.k, x: e.x };
+        var ref = e.card || 'log:' + e.id, r = x.r[ref], z = { k: e.k, x: e.x };
         if (e.d) z.d = e.d;
         if (r && r.x) return; /* the student removed this card: respect it */
         if (!r) r = { st: 0, due: now, n: 0, l: 0, add: now, how: 'auto' };
         else if (r.st) r.due = now;
-        r.at = now; x.r[ref] = r; zs.r[ref] = { z: z, at: now }; n++;
+        r.at = now; x.r[ref] = r; n++;
+        if (!e.card) { zs.r[ref] = { z: z, at: now }; zw = 1; } /* a content card (e.card) renders itself: no snapshot */
       });
       if (!n) return;
       /* keep the account documents small: past MAXZ mistake texts, the oldest well-learned mistake cards retire
@@ -256,7 +263,8 @@
           delete zs.r[k]; if (x.r[k]) { x.r[k].x = 1; x.r[k].at = now; }
         });
       }
-      H.store.set('cardz:prog', zs); H.store.set('cards:prog', x);
+      if (zw || over > 0) H.store.set('cardz:prog', zs);
+      H.store.set('cards:prog', x);
     }
   };
 
@@ -567,6 +575,24 @@
     ent: { c: '#1f8fb0', n: { ar: 'الأنف والأذن والحنجرة', en: 'Otolaryngology (ENT)', tr: 'Kulak Burun Boğaz' } },
     ophth: { c: '#2a7d5f', n: { ar: 'طب العيون', en: 'Ophthalmology', tr: 'Göz Hastalıkları' } },
     paeds: { c: '#d9730d', n: { ar: 'طب الأطفال', en: 'Paediatrics', tr: 'Çocuk Sağlığı ve Hastalıkları' } }
+  };
+  /* branches of a map = its card / quiz items (v0.5.5): every node with children, root first, reading order.
+     Key = the English name made url-safe ('Non-ischaemic' -> 'non-ischaemic'), so inserting or reordering nodes keeps
+     every student's progress; a repeated name gets -2, -3… Shared by the map post (hawi-mindmap.js) and SHAM Cards. */
+  H.mmKey = function (s) { return String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48); };
+  H.mmBranches = function (root) {
+    var out = [], seen = {}, i = 0;
+    (function walk(x, path) {
+      var kids = x && x.c || [];
+      i++;
+      if (kids.length) {
+        var k = H.mmKey(x.n && x.n.en) || 'n' + i, b = k, j = 1;
+        while (seen[k]) k = b + '-' + (++j);
+        seen[k] = 1; out.push({ k: k, node: x, path: path });
+      }
+      kids.forEach(function (ch) { walk(ch, path.concat([x])); });
+    })(root, []);
+    return out;
   };
   /* category of the map on this page: data.cat, else the hidden card line */
   H.mmCat = function (data) {

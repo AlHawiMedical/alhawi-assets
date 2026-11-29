@@ -1,5 +1,6 @@
 /*! General mistakes log: every app's mistakes in one page (clinical cases, ECG, later cards / question banks)
-    | v0.1.1 (ar/en/tr) | requires hawi-core.js v0.4
+    | v0.1.2 (ar/en/tr) | requires hawi-core.js v0.4 (mind maps: v0.5.5)
+    v0.1.2: mind maps ("Test yourself"): retry opens the test (#quiz), attempts = full test runs (rec.tries)
     Page: <div data-hawi-app="log"></div> ; one app only: <div data-hawi-app="log" data-app="ecg"></div> */
 (function (w, d) {
   'use strict';
@@ -9,7 +10,8 @@
 
   var APP = {
     'case': B('الحالات السريرية', 'Clinical Cases', 'Klinik Vakalar'),
-    ecg: B('أكاديمية تخطيط القلب', 'ECG Academy', 'EKG Akademisi')
+    ecg: B('أكاديمية تخطيط القلب', 'ECG Academy', 'EKG Akademisi'),
+    mindmap: B('الخرائط الذهنية', 'Mind Maps', 'Zihin Haritaları')
   };
   var L = {
     title: B('سجل أخطائي', 'My Mistakes Log', 'Hata Günlüğüm'),
@@ -95,12 +97,12 @@
           return '<button type="button" class="hwl-chip" data-a="' + a + '" aria-pressed="' + (sel === a) + '">' + bi(a === '*' ? L.all : APP[a]) + '<b>' + n + '</b></button>';
         }).join('') + '</div>') + '</section>';
       var body = items.length ? items.map(function (x) {
-        var r = x.rec || {}, e0 = x.es[0], sc = r.last != null ? r.last : 0, u = okUrl(r.u || e0.u);
+        var r = x.rec || {}, e0 = x.es[0], sc = r.last != null ? r.last : 0, u = okUrl(x.app === 'mindmap' ? e0.u || r.u : r.u || e0.u);
         return '<section class="hw-card hw-log">' +
           '<div class="hw-log-h"><div class="hw-ring hw-ring--sm" style="--p:' + sc + ';--c:' + ringC(sc) + '"><span>' + sc + '</span></div>' +
           '<div><small><span class="hwl-app">' + bi(APP[x.app] || x.app) + '</span>' + (e0.sp ? bi(e0.sp) : '') + '</small>' +
           '<b>' + bi(r.t || e0.t || x.it) + '</b>' +
-          (x.rec ? '<small>' + bi(L.best) + ': ' + (r.best != null ? r.best : '–') + ' · ' + bi(L.attempts) + ': ' + (r.n || 0) + '</small>' : '') + '</div></div>' +
+          (x.rec ? '<small>' + bi(L.best) + ': ' + (r.best != null ? r.best : '–') + ' · ' + bi(L.attempts) + ': ' + (x.app === 'mindmap' ? r.tries || 0 : r.n || 0) + '</small>' : '') + '</div></div>' +
           '<ul class="hw-log-l">' + x.es.map(function (e) {
             return '<li class="' + (e.k === 'miss' ? 'k-miss' : 'k-bad') + '"><span class="hwl-k">' + bi(KIND[e.k] || KIND.bad) + ':</span>' + bi(e.x || e.ref) +
               (e.c > 1 ? '<bdi class="hwl-c" dir="ltr">×' + e.c + '</bdi>' : '') + '</li>';

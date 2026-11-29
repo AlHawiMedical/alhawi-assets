@@ -1,6 +1,10 @@
 /*! © 2026 Dr. Hassan Alduvayhi — All rights reserved. Unauthorized copying or reuse is prohibited.
     Mind maps: collapsible tree (map + list views), touch pan / pinch zoom, RTL mirroring, notes with [[…]] tooltips,
-    related content by tag, favourites | v0.1.2 (ar/en/tr) | requires hawi-core.js v0.5 (category: v0.5.4)
+    related content by tag, favourites | v0.2.0 (ar/en/tr) | requires hawi-core.js v0.5.5 (category: v0.5.4)
+    v0.2.0: "Test yourself" tab (branch by branch: recall, show, tap what you forgot; red-only; forgotten-only) — forgotten
+            branches go to the mistakes log (H.log 'mindmap') and their SHAM Cards card is due now; "Add to my cards"
+            (one card per branch: H.mmBranches); a compact copy of the map is cached on this device (mindmap:cache, not
+            synced) so SHAM Cards can show its cards; #quiz opens the test.
     Post: <div data-hawi-app="mindmap"><script type="text/hawi">HW1.…</script></div>
     Data: { v:1, id, cat:'cardio', sp:{ar,en,tr}?, t:{ar,en,tr}, root: NODE }   (v0.1.2: cat = H.MM_CATS id; sp optional)
           NODE { n:{ar,en,tr} name, note?:{ar,en,tr} (supports **bold** and [[…]]), tag?: blogger label (related content),
@@ -21,14 +25,41 @@
     zout: B('تصغير', 'Zoom out', 'Uzaklaştır'),
     fav: B('المفضّلة', 'Favourite', 'Favori'),
     red: B('خطر على الحياة: استبعده أولاً', 'Life-threatening: rule out first', 'Hayatı tehdit eden: önce dışla'),
-    hint: B('المس فرعاً لفتحه، واسحب للتنقّل، وقرّب بإصبعين.', 'Tap a branch to open it, drag to move, pinch to zoom.', 'Açmak için bir dala dokunun, gezinmek için sürükleyin, yakınlaştırmak için iki parmak kullanın.')
+    hint: B('المس فرعاً لفتحه، واسحب للتنقّل، وقرّب بإصبعين.', 'Tap a branch to open it, drag to move, pinch to zoom.', 'Açmak için bir dala dokunun, gezinmek için sürükleyin, yakınlaştırmak için iki parmak kullanın.'),
+    cardAdd: B('أضف إلى بطاقاتي', 'Add to my cards', 'Kartlarıma ekle'),
+    cardIn: B('في بطاقاتي', 'In my cards', 'Kartlarımda'),
+    cardTip: B('بطاقة لكل فرع في بطاقات شام: الفرع في الوجه، وفروعه في الظهر.', 'One SHAM Cards card per branch: the branch on the front, its branches on the back.', 'Her dal için bir SHAM kartı: önde dal, arkada alt dalları.'),
+    quiz: B('اختبر نفسك', 'Test yourself', 'Kendini sına'),
+    qIntro: B('نمرّ على الفروع واحداً واحداً: تذكّر أبناء كل فرع في ذهنك، ثم أظهرها والمس ما نسيته. ما تنساه يُحفظ في سجل أخطائك ويعود إليك في بطاقات شام.',
+      'We go through the branches one by one: recall each branch’s items in your head, then show them and tap the ones you forgot. What you forget is saved to your mistakes log and comes back in SHAM Cards.',
+      'Dalları tek tek geçiyoruz: her dalın öğelerini aklınızda hatırlayın, sonra gösterin ve unuttuklarınıza dokunun. Unuttuklarınız hata günlüğünüze kaydedilir ve SHAM Kartları’nda karşınıza çıkar.'),
+    qAll: B('كل الفروع', 'All branches', 'Tüm dallar'),
+    qRed: B('الخطرة على الحياة فقط', 'Life-threatening only', 'Yalnızca hayatı tehdit edenler'),
+    qStart: B('ابدأ', 'Start', 'Başla'),
+    qLast: B('آخر نتيجة', 'Last score', 'Son puan'), qBest: B('الأفضل', 'Best', 'En iyi'), qTries: B('المحاولات', 'Attempts', 'Deneme'),
+    qRecall: B('تذكّر فروعه ({n}) ثم أظهرها.', 'Recall its branches ({n}), then show them.', 'Dallarını ({n}) hatırlayın, sonra gösterin.'),
+    qRecallR: B('تذكّر ما فيه من أسباب خطرة على الحياة ({n}) ثم أظهرها.', 'Recall its life-threatening items ({n}), then show them.', 'Hayatı tehdit eden öğelerini ({n}) hatırlayın, sonra gösterin.'),
+    qShow: B('أظهر', 'Show', 'Göster'),
+    qTap: B('المس ما نسيته منها، ثم تابع.', 'Tap the ones you forgot, then go on.', 'Unuttuklarınıza dokunun, sonra devam edin.'),
+    qNext: B('التالي', 'Next', 'Sonraki'), qEnd: B('النتيجة', 'See result', 'Sonucu gör'),
+    qStop: B('إنهاء', 'Finish', 'Bitir'),
+    qGot: B('تذكّرت {a} من {n}', 'You recalled {a} of {n}', '{n} öğeden {a} tanesini hatırladınız'),
+    qPerfect: B('أحسنت! تذكّرت كل شيء.', 'Well done! You recalled everything.', 'Tebrikler! Hepsini hatırladınız.'),
+    qForgot: B('ما نسيته', 'What you forgot', 'Unuttuklarınız'),
+    qToCards: B('صارت هذه الفروع بطاقات مستحقة الآن في بطاقات شام.', 'These branches are now due in SHAM Cards.', 'Bu dallar artık SHAM Kartları’nda tekrar sırasında.'),
+    qOpenCards: B('افتح بطاقات شام', 'Open SHAM Cards', 'SHAM Kartları’nı aç'),
+    qAgain: B('أعد الاختبار', 'Test again', 'Tekrar sına'),
+    qMissOnly: B('راجع ما نسيته فقط', 'Review what you forgot', 'Yalnızca unuttuklarını tekrarla'),
+    qLocal: B('يُحفظ على هذا الجهاز، وفي حسابك إن سجّلت الدخول.', 'Saved on this device, and to your account when you sign in.', 'Bu cihaza ve giriş yaptıysanız hesabınıza kaydedilir.')
   };
   var IC = {
     heart: '<path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 3.9 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.3 0 5.6 3.1 4.4 6.6-1.7 4.8-9.2 9.4-9.2 9.4z"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
     fit: '<circle cx="12" cy="12" r="3.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
     full: '<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>',
-    exp: '<path d="M7 8l5-5 5 5M7 16l5 5 5-5"/>', col: '<path d="M7 3l5 5 5-5M7 21l5-5 5 5"/>'
+    exp: '<path d="M7 8l5-5 5 5M7 16l5 5 5-5"/>', col: '<path d="M7 3l5 5 5-5M7 21l5-5 5 5"/>',
+    cards: '<rect x="3" y="7" width="14" height="13" rx="2.5"/><path d="M7 4h11.5A2.5 2.5 0 0 1 21 6.5V16"/>',
+    ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>'
   };
   function ic(n) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>'; }
   function rtl() { return H.lang() === 'ar'; }
@@ -86,7 +117,33 @@
     '.hw-mm-ol details[open]>summary::before{transform:rotate(45deg)!important}' +
     '.hw-mm-lf{padding:5px 4px 5px 0}.hw-mm-lf b{font-weight:600}.hw-mm-lf.is-red b,.hw-mm-ol summary.is-red{color:var(--hw-bad)}' +
     '.hw-mm-lf p{margin:2px 0 0;font-size:13.5px;color:var(--hw-muted);line-height:1.7}' +
-    '.hw-mm-lbar{display:flex;gap:6px;margin:10px 0}';
+    '.hw-mm-lbar{display:flex;gap:6px;margin:10px 0}' +
+    /* add to cards */
+    'a.hw-mm-ib{text-decoration:none}a.hw-mm-ib.is-in{color:var(--hw-ok);border-color:color-mix(in srgb,var(--hw-ok) 40%,transparent)}' +
+    /* test yourself */
+    '.hw-mm-qz{padding:16px;border:1px solid var(--hw-line);border-radius:var(--hw-radius);background:var(--hw-bg)}' +
+    '.hw-mm-qz h3{margin:0 0 6px;font-size:17px}.hw-mm-qz>p{margin:0 0 10px;font-size:14.5px;line-height:1.8;color:var(--hw-muted)}' +
+    '.hw-mm-qm{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}' +
+    '.hw-mm-qm button{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:14px;font-weight:600;padding:7px 14px;border-radius:999px;border:1px solid var(--hw-line);background:transparent;color:inherit;cursor:pointer}' +
+    '.hw-mm-qm button[aria-pressed=true]{background:var(--hw-accent);border-color:var(--hw-accent);color:#fff}.hw-mm-qm b{font-weight:800}' +
+    '.hw-mm-qz>p.hw-mm-qs{font-size:13.5px;margin:0 0 12px}.hw-mm-qs b{color:var(--hw-ink)}' +
+    '.hw-mm-qa{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}' +
+    '.hw-mm-qh{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:13px;font-weight:700;color:var(--hw-muted);font-variant-numeric:tabular-nums}' +
+    '.hw-mm-qp{flex:1;height:6px;border-radius:99px;background:var(--hw-line);overflow:hidden}.hw-mm-qp i{display:block;height:100%;background:var(--hw-accent);border-radius:99px;transition:width .2s}' +
+    '.hw-mm-qh button{font:inherit;font-size:13px;font-weight:700;color:var(--hw-accent-ink);background:none;border:0;padding:4px 2px;cursor:pointer}' +
+    '.hw-mm-qz>p.hw-mm-qpath{font-size:12.5px;margin:0 0 2px;line-height:1.6}' +
+    '.hw-mm-qz>p.hw-mm-qn{margin:0 0 4px;font-size:19px;font-weight:800;line-height:1.5;color:var(--hw-accent-ink)}.hw-mm-qz>p.hw-mm-qn.is-red{color:var(--hw-bad)}' +
+    '.hw-mm-qz>p.hw-mm-qq{margin:0 0 12px;font-size:14.5px;font-weight:600;line-height:1.7;color:var(--hw-ink)}' +
+    '.hw-mm-qc{display:flex;flex-wrap:wrap;gap:8px}' +
+    '.hw-mm-qc span,.hw-mm-qc button{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:38px;padding:6px 13px;border-radius:11px;border:1.5px solid var(--hw-line);background:var(--hw-bg-soft);color:var(--hw-ink);font:inherit;font-size:14px;font-weight:600;line-height:1.4;text-align:start;overflow-wrap:anywhere}' +
+    '.hw-mm-qc span{min-width:56px;justify-content:center;color:var(--hw-muted);border-style:dashed;background:none}' +
+    '.hw-mm-qc button{cursor:pointer;-webkit-tap-highlight-color:transparent}.hw-mm-qc button.is-red{color:var(--hw-bad)}' +
+    '.hw-mm-qc button[aria-pressed=true]{background:var(--hw-bad-soft);border-color:var(--hw-bad);color:var(--hw-bad);text-decoration:line-through;text-decoration-thickness:1.5px}' +
+    '.hw-mm-qz>p.hw-mm-qt{margin:10px 0 0;font-size:13px}' +
+    '.hw-mm-qr{display:flex;align-items:center;gap:14px;margin:0 0 12px}.hw-mm-qr b{display:block;font-size:17px;line-height:1.5}' +
+    '.hw-mm-qf{margin:6px 0 0;font-size:14.5px;line-height:1.8}.hw-mm-qf li{margin:0 0 6px!important;padding-inline-start:12px!important;border-inline-start:3px solid var(--hw-bad)}' +
+    '.hw-mm-qf li span{color:var(--hw-bad)}.hw-mm-qz>p.hw-mm-qx{margin:10px 0 0;font-size:13.5px;line-height:1.7;color:var(--hw-ink)}.hw-mm-qx a{font-weight:700;color:var(--hw-accent-ink)}' +
+    '.hw-mm-qz>p.hw-mm-qnote{margin:12px 0 0;font-size:12.5px;text-align:center}';
   function inject() { if (d.getElementById('hwmm-css')) return; var st = d.createElement('style'); st.id = 'hwmm-css'; st.textContent = CSS; d.head.appendChild(st); }
 
   /* ---------- tree model ---------- */
@@ -99,6 +156,16 @@
     return all;
   }
   function pathOf(x) { var out = []; for (var y = x; y; y = y.p) out.unshift(y); return out; }
+  /* compact copy (names + red only) of every map opened on this device, read by SHAM Cards (newest 60 maps; never synced) */
+  function slim(x) { var o = { n: x.n }; if (x.red) o.red = 1; if (x.c && x.c.length) o.c = x.c.map(slim); return o; }
+  function cache(id, data, cat) {
+    var k = 'mindmap:cache', x = H.store.get(k, null); x = x && x.m ? x : { v: 1, m: {} };
+    x.m[id] = { t: data.t || null, u: H.path(), c: cat || null, root: slim(data.root), at: Date.now() };
+    Object.keys(x.m).sort(function (a, b) { return x.m[b].at - x.m[a].at; }).slice(60).forEach(function (i) { delete x.m[i]; });
+    H.store.set(k, x);
+  }
+  function each(fn) { var o = {}; H.LANGS.forEach(function (l) { o[l] = fn(l); }); return o; }
+  function fmt(v, o) { return each(function (l) { var s = v[l] || v.en; for (var k in o) { var y = o[k]; s = s.split('{' + k + '}').join(y && typeof y === 'object' ? (y[l] || y.en) : y); } return s; }); }
 
   /* ---------- the app ---------- */
   H.apps.mindmap = function (mount, data) {
@@ -113,22 +180,41 @@
     var rec = P.get(id) || {};
     rec.n = (rec.n || 0) + 1; rec.t = data.t || null; rec.sp = data.sp || null; rec.c = H.mmCat ? H.mmCat(data) : null; rec.u = H.path();
     P.set(id, rec);
+    /* branches = cards and test items (stable keys from the English names, shared with SHAM Cards) */
+    var BR = H.mmBranches ? H.mmBranches(data.root) : [];
+    BR.forEach(function (b) { b.ref = 'mindmap:' + id + ':' + b.k; });
+    var refs = BR.map(function (b) { return b.ref; });
+    try { cache(id, data, rec.c); } catch (e) {}
 
     mount.classList.add('hw-mm');
-    mount.innerHTML = '<div class="hw-mm-top"><button type="button" class="hw-mm-ib" data-a="full" title="' + esc(H.t(L.full)) + '" aria-label="' + esc(H.t(L.full)) + '">' + ic('full') + '</button><span class="hw-mm-sp"></span><button type="button" class="hw-mm-ib hw-mm-fav" aria-pressed="' + (rec.fav ? 'true' : 'false') + '">' + ic('heart') + bi(L.fav) + '</button></div><div class="hw-mm-tabs"></div>';
+    mount.innerHTML = '<div class="hw-mm-top"><button type="button" class="hw-mm-ib" data-a="full" title="' + esc(H.t(L.full)) + '" aria-label="' + esc(H.t(L.full)) + '">' + ic('full') + '</button><span class="hw-mm-sp"></span>' + (H.cards && refs.length ? '<span class="hw-mm-cardb"></span>' : '') + '<button type="button" class="hw-mm-ib hw-mm-fav" aria-pressed="' + (rec.fav ? 'true' : 'false') + '">' + ic('heart') + bi(L.fav) + '</button></div><div class="hw-mm-tabs"></div>';
     var favB = mount.querySelector('.hw-mm-fav');
     favB.setAttribute('aria-pressed', H.fav.has('mindmap', id) ? 'true' : 'false');
     favB.addEventListener('click', function () { favB.setAttribute('aria-pressed', H.fav.toggle('mindmap', id, { t: data.t || null, u: H.path(), sp: rec.c || null }) ? 'true' : 'false'); });
 
+    /* add every branch to SHAM Cards; once all are in, the button becomes a link to the cards page */
+    var cb = mount.querySelector('.hw-mm-cardb');
+    function cardBtn() {
+      if (!cb) return;
+      var all = refs.every(function (r) { return H.cards.has(r); });
+      cb.innerHTML = all ? '<a class="hw-mm-ib is-in" href="/p/cards.html" title="' + esc(H.t(L.cardTip)) + '">' + ic('ok') + bi(L.cardIn) + '</a>'
+        : '<button type="button" class="hw-mm-ib" title="' + esc(H.t(L.cardTip)) + '">' + ic('cards') + bi(L.cardAdd) + '</button>';
+      var b = cb.querySelector('button');
+      if (b) b.addEventListener('click', function () { refs.forEach(function (r) { H.cards.add(r, { how: 'deck' }); }); cardBtn(); });
+    }
+    cardBtn();
+    w.addEventListener('hawi:store', function (ev) { if (ev.detail && ev.detail.key === 'cards:prog') cardBtn(); });
+
     var map = null;
-    H.tabs(mount.querySelector('.hw-mm-tabs'), {
+    var top = H.tabs(mount.querySelector('.hw-mm-tabs'), {
       variant: 'line',
       tabs: [
         { id: 'map', label: L.map, render: function (p) { map = mapView(p); } },
         { id: 'list', label: L.list, render: listView }
-      ],
+      ].concat(BR.length && H.log ? [{ id: 'quiz', label: L.quiz, render: quizView }] : []),
       onChange: function (t) { if (t === 'map' && map) map.relayout(); }
     });
+    if (/^#quiz\b/.test(location.hash) && top && top.select) top.select('quiz');
 
     /* ===== MAP VIEW ===== */
     function mapView(panel) {
@@ -324,6 +410,95 @@
 
       setTimeout(function () { relayout(); show(data.root); }, 0);
       return { relayout: function () { setTimeout(function () { relayout(); }, 0); } };
+    }
+
+    /* ===== TEST YOURSELF (v0.2.0) =====
+       One branch at a time: its name, "recall its n branches", hidden chips → Show → tap the forgotten ones → Next.
+       Modes: all branches · life-threatening only (branches with red children; only those children) · forgotten only.
+       Finish (or stop early): forgotten branches → H.log 'mindmap' (only the asked branches are replaced) with card =
+       the branch's own SHAM Cards card (due now); a complete all-branches run also saves last / best / tries. */
+    function quizView(panel) {
+      var CN = rec.c && H.MM_CATS && H.MM_CATS[rec.c] ? H.MM_CATS[rec.c].n : null, S = null, mode = 'all';
+      function items(m) {
+        return BR.map(function (b) { return { b: b, kids: m === 'red' ? b.node.c.filter(function (c) { return c.red; }) : b.node.c }; })
+          .filter(function (q) { return q.kids.length; });
+      }
+      function start(m, list) { S = { mode: m, list: list || items(m), i: 0, shown: false, gone: {} }; step(); }
+      function names(cs, l) { return cs.map(function (c) { return c.n[l] || c.n.en; }).join(l === 'ar' ? '، ' : ', '); }
+      function ring(sc) { return '<div class="hw-ring" style="--p:' + sc + ';--c:' + (sc >= 75 ? 'var(--hw-ok)' : sc >= 40 ? 'var(--hw-warn)' : 'var(--hw-bad)') + '"><span>' + sc + '%</span></div>'; }
+      function home() {
+        var r = P.get(id) || {}, nAll = items('all').length, nRed = items('red').length;
+        if (!nRed) mode = 'all';
+        panel.innerHTML = '<section class="hw-mm-qz"><h3>' + bi(L.quiz) + '</h3><p>' + bi(L.qIntro) + '</p>' +
+          (r.last != null ? '<p class="hw-mm-qs">' + bi(L.qLast) + ': <b dir="ltr">' + r.last + '%</b> · ' + bi(L.qBest) + ': <b dir="ltr">' + r.best + '%</b> · ' + bi(L.qTries) + ': <b>' + (r.tries || 1) + '</b></p>' : '') +
+          (nRed ? '<div class="hw-mm-qm" role="group"><button type="button" data-m="all" aria-pressed="' + (mode === 'all') + '">' + bi(L.qAll) + ' <b>' + nAll + '</b></button>' +
+            '<button type="button" data-m="red" aria-pressed="' + (mode === 'red') + '">⚠ ' + bi(L.qRed) + ' <b>' + nRed + '</b></button></div>' : '') +
+          '<div class="hw-mm-qa"><button type="button" class="hw-btn hw-btn--accent js-go">' + bi(L.qStart) + '</button></div>' +
+          '<p class="hw-mm-qnote">' + bi(L.qLocal) + '</p></section>';
+        panel.querySelectorAll('[data-m]').forEach(function (b) { b.addEventListener('click', function () { mode = b.getAttribute('data-m'); home(); }); });
+        panel.querySelector('.js-go').addEventListener('click', function () { start(mode); });
+      }
+      /* where the branch sits (the root is the map itself, already the page title) */
+      function pathTxt(b) {
+        var ps = b.path.slice(1); if (!ps.length) return '';
+        return bi(each(function (l) { return ps.map(function (y) { return y.n[l] || y.n.en; }).join(l === 'ar' ? ' ‹ ' : ' › '); }));
+      }
+      function step() {
+        var q = S.list[S.i], b = q.b, n = S.list.length, gone = S.gone[S.i] || (S.gone[S.i] = []), last = S.i === n - 1, pt = pathTxt(b);
+        panel.innerHTML = '<section class="hw-mm-qz"><div class="hw-mm-qh"><span dir="ltr">' + (S.i + 1) + ' / ' + n + '</span><span class="hw-mm-qp"><i style="width:' + Math.round(100 * S.i / n) + '%"></i></span>' +
+          (S.i ? '<button type="button" class="js-stop">' + bi(L.qStop) + '</button>' : '') + '</div>' +
+          (pt ? '<p class="hw-mm-qpath">' + pt + '</p>' : '') +
+          '<p class="hw-mm-qn' + (b.node.red ? ' is-red' : '') + '">' + bi(b.node.n) + '</p>' +
+          '<p class="hw-mm-qq">' + bi(fmt(S.mode === 'red' ? L.qRecallR : L.qRecall, { n: q.kids.length })) + '</p>' +
+          '<div class="hw-mm-qc">' + q.kids.map(function (c, j) {
+            return S.shown ? '<button type="button" data-j="' + j + '"' + (c.red ? ' class="is-red"' : '') + ' aria-pressed="' + (gone.indexOf(j) > -1) + '">' + (c.red ? '⚠ ' : '') + bi(c.n) + '</button>'
+              : '<span aria-hidden="true">?</span>';
+          }).join('') + '</div>' +
+          (S.shown ? '<p class="hw-mm-qt">' + bi(L.qTap) + '</p>' : '') +
+          '<div class="hw-mm-qa">' + (S.shown ? '<button type="button" class="hw-btn hw-btn--accent js-next">' + bi(last ? L.qEnd : L.qNext) + '</button>'
+            : '<button type="button" class="hw-btn hw-btn--accent js-show">' + bi(L.qShow) + '</button>') + '</div></section>';
+        panel.querySelectorAll('[data-j]').forEach(function (x) {
+          x.addEventListener('click', function () {
+            var j = +x.getAttribute('data-j'), k = gone.indexOf(j);
+            if (k > -1) gone.splice(k, 1); else gone.push(j);
+            x.setAttribute('aria-pressed', k > -1 ? 'false' : 'true');
+          });
+        });
+        var sh = panel.querySelector('.js-show'), nx = panel.querySelector('.js-next'), sp = panel.querySelector('.js-stop');
+        if (sh) sh.addEventListener('click', function () { S.shown = true; step(); var f = panel.querySelector('.js-next'); if (f) f.focus({ preventScroll: true }); });
+        if (nx) nx.addEventListener('click', function () { S.shown = false; if (last) finish(n); else { S.i++; step(); } });
+        if (sp) sp.addEventListener('click', function () { finish(S.i); });
+        var top0 = panel.getBoundingClientRect().top; if (top0 < 0) panel.scrollIntoView({ block: 'start' });
+      }
+      function finish(upto) {
+        var done = S.list.slice(0, upto), tot = 0, bad = 0, miss = [], list = [];
+        done.forEach(function (q, i) {
+          var g = (S.gone[i] || []).slice().sort(function (a, z) { return a - z; }), cs = g.map(function (j) { return q.kids[j]; });
+          tot += q.kids.length; bad += g.length;
+          if (!g.length) return;
+          miss.push({ q: q, cs: cs });
+          list.push({ k: 'miss', ref: q.b.k, card: q.b.ref,
+            x: each(function (l) { return '«' + (q.b.node.n[l] || q.b.node.n.en) + '»: ' + names(cs, l); }),
+            d: { m: cs.map(function (c) { return H.mmKey(c.n.en); }) } });
+        });
+        if (done.length) H.log.put('mindmap', id, list, { t: data.t || null, sp: CN, tags: data.tg || [], u: H.path() + '#quiz', only: done.map(function (q) { return q.b.k; }) });
+        var sc = tot ? Math.round(100 * (tot - bad) / tot) : 0;
+        if (S.mode === 'all' && upto === S.list.length && tot) {
+          var r = P.get(id) || {}; r.last = sc; r.best = r.best == null ? sc : Math.max(r.best, sc); r.tries = (r.tries || 0) + 1; P.set(id, r);
+        }
+        var auto = H.cards && H.cards.pref().auto;
+        panel.innerHTML = '<section class="hw-mm-qz"><div class="hw-mm-qr">' + ring(sc) +
+          '<div><b>' + bi(fmt(L.qGot, { a: tot - bad, n: tot })) + '</b>' + (tot && !bad ? bi(L.qPerfect) : '') + '</div></div>' +
+          (miss.length ? '<h3>' + bi(L.qForgot) + '</h3><ul class="hw-mm-qf">' + miss.map(function (m) {
+            return '<li><b>' + bi(m.q.b.node.n) + '</b>: <span>' + bi(each(function (l) { return names(m.cs, l); })) + '</span></li>';
+          }).join('') + '</ul>' + (auto ? '<p class="hw-mm-qx">' + bi(L.qToCards) + ' <a href="/p/cards.html">' + bi(L.qOpenCards) + '</a></p>' : '') : '') +
+          '<div class="hw-mm-qa"><button type="button" class="hw-btn hw-btn--accent js-again">' + bi(L.qAgain) + '</button>' +
+          (miss.length ? '<button type="button" class="hw-btn js-miss">' + bi(L.qMissOnly) + '</button>' : '') + '</div></section>';
+        panel.querySelector('.js-again').addEventListener('click', home);
+        var mb = panel.querySelector('.js-miss');
+        if (mb) mb.addEventListener('click', function () { start(S.mode === 'red' ? 'red' : 'miss', miss.map(function (m) { return m.q; })); });
+      }
+      home();
     }
 
     /* ===== LIST VIEW ===== */

@@ -1,16 +1,20 @@
 /*! © 2026 Dr. Hassan Alduvayhi — All rights reserved. Unauthorized copying or reuse is prohibited.
-    SHAM Cards: spaced repetition (FSRS-5) for every kind of content on the site | v0.1.0 (ar/en/tr) | requires hawi-core.js v0.5
+    SHAM Cards: spaced repetition (FSRS-5) for every kind of content on the site | v0.2.0 (ar/en/tr) | requires hawi-core.js v0.5.5
+    v0.1.1: an authored card links to its source (u of the card, else of its deck) → "Open the source"
+    v0.2.0: mindmap source (one card per branch; a branch forgotten in "Test yourself" is that same card, marked
+            «From your mistakes»); a card may name its own top chip (view.src); Browse decks may load lazily (deck.load)
     Page: <div data-hawi-app="cards"></div>   (tabs: review · mine · browse · stats; data-order works as in the other apps)
 
     ONE ENGINE, MANY SOURCES. A card is a reference 'source:key'. A source tells the engine what its cards are and how
     they look; the engine schedules them all the same way. Built in: gloss (glossary terms), ecg (32 rhythms, a new strip
-    every time), deck (authored decks: hawi-cards-decks.json), log (every mistake in any app, added automatically).
+    every time), deck (authored decks: hawi-cards-decks.json), log (every mistake in any app, added automatically),
+    mindmap (branches of the mind maps).
     A future app joins with one call in its own file, and one line in PLUG below:
       Hawi.cards.source('qbank', {
         label: {ar,en,tr},
         need:  function () { return Promise },            // load its data (optional)
         decks: function () { return [{ id, t:{..}, desc:{..}, refs:['qbank:…'] }] },   // what Browse offers (optional)
-        card:  function (key, rec) { return { f: html, b: html, u: link?, t: {..} title } or null }
+        card:  function (key, rec) { return { f: html, b: html, u: link?, t: {..} title, src: {..} chip? } or null }
       });
     Schedules live in H.prog('cards') (= account document apps/cards), mistake texts in H.prog('cardz') (apps/cardz);
     day counters in cards:train; settings in cards:pref (this device). */
@@ -236,12 +240,13 @@
     card: function (key) {
       var p = key.split(':'), dk = DK && DK.decks.filter(function (x) { return x.id === p[0]; })[0], c = dk && (dk.c || []).filter(function (x) { return x.k === p[1]; })[0];
       if (!c) return null;
-      return { t: c.f, f: '<div class="hwc-mid">' + bi(c.f) + '</div>', b: '<div class="hwc-mid hwc-q">' + bi(c.f) + '</div><hr class="hwc-hr"><div class="hwc-txt">' + bi(c.b) + '</div>' };
+      return { t: c.f, f: '<div class="hwc-mid">' + bi(c.f) + '</div>', b: '<div class="hwc-mid hwc-q">' + bi(c.f) + '</div><hr class="hwc-hr"><div class="hwc-txt">' + bi(c.b) + '</div>',
+        u: okUrl(c.u || dk.u) };
     }
   });
 
   /* ---------- log: mistakes from any app (content is the snapshot kept in the card) ---------- */
-  var APPN = { 'case': B('الحالات السريرية', 'Clinical Cases', 'Klinik Vakalar'), ecg: B('أكاديمية تخطيط القلب', 'ECG Academy', 'EKG Akademisi') };
+  var APPN = { 'case': B('الحالات السريرية', 'Clinical Cases', 'Klinik Vakalar'), ecg: B('أكاديمية تخطيط القلب', 'ECG Academy', 'EKG Akademisi'), mindmap: B('الخرائط الذهنية', 'Mind Maps', 'Zihin Haritaları') };
   function okUrl(u) { u = String(u || ''); return /^https:\/\//i.test(u) || /^\/[^\/]/.test(u) ? u : ''; }
   C.source('log', {
     label: L.yourMist,
@@ -273,6 +278,88 @@
         b = head + '<p class="hwc-txt">' + bi(z.x) + '</p>';
       }
       return { t: z.t || z.it, f: f, b: b, u: okUrl(z.u), retry: 1 };
+    }
+  });
+
+  /* ---------- mindmap: one card per branch of a mind map (v0.2.0) ----------
+     key = <map id>:<branch key> (H.mmBranches — keys from the English names, so editing a map keeps the cards).
+     Content: the compact copy the map post keeps on this device (mindmap:cache); a map never opened on this device
+     (e.g. a new phone after sign-in) is read once from its own post page (its link is in the synced H.prog('mindmap')).
+     A branch forgotten in "Test yourself" has a log entry: the card then shows «From your mistakes» and marks what was
+     forgotten. Browse: one deck per map (maps not yet on this device load when their deck is added). */
+  var MM = null, MMF = null, MMN = B('الخرائط الذهنية', 'Mind Maps', 'Zihin Haritaları');
+  function mmCache() { var x = H.store.get('mindmap:cache', null); return x && x.m ? x : { v: 1, m: {} }; }
+  /* read a map post, decode its data, keep the compact copy; resolves {id, map} or null */
+  function mmFetch(u) {
+    if (!okUrl(u)) return Promise.resolve(null);
+    return once('mmpage:' + u, function () {
+      return fetch(u.split('#')[0], { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (html) {
+        var m = /data-hawi-app=["']?mindmap\b[\s\S]*?<script[^>]*type=["']text\/hawi["'][^>]*>([\s\S]*?)<\/script>/.exec(html); if (!m) return null;
+        var data = H.decode(m[1].trim()); if (!data || !data.root) return null;
+        function slim(x) { var o = { n: x.n }; if (x.red) o.red = 1; if (x.c && x.c.length) o.c = x.c.map(slim); return o; }
+        var id = H.slug(data.id || u.split('#')[0]), c = mmCache();
+        var cm = /‖\s*mm\.([a-z]+)\./.exec(html), cat = data.cat || (cm && cm[1]) || null;
+        c.m[id] = { t: data.t || null, u: u.split('#')[0], c: cat, root: slim(data.root), at: Date.now() };
+        H.store.set('mindmap:cache', c); MM = c.m;
+        return { id: id, map: c.m[id] };
+      }).catch(function () { return null; });
+    });
+  }
+  function mmBr(id) { var m = MM && MM[id]; if (!m) return null; if (!m._b) m._b = H.mmBranches(m.root); return m._b; }
+  function mmLangs(fn) { return each(fn); }
+  C.source('mindmap', {
+    label: MMN,
+    need: function () {
+      MM = mmCache().m;
+      /* maps of the student's cards that are not on this device yet */
+      var all = C.p().all(), want = {}, pr = H.prog('mindmap').all();
+      Object.keys(all).forEach(function (r) { if (r.indexOf('mindmap:') === 0 && !all[r].x) { var id = r.split(':')[1]; if (!MM[id]) want[id] = 1; } });
+      var jobs = Object.keys(want).map(function (id) { return mmFetch(pr[id] && pr[id].u); });
+      /* every published map, for Browse */
+      jobs.push(MMF ? Promise.resolve() : fetch('/feeds/posts/summary/-/Mind%20Maps?alt=json&max-results=500').then(function (r) { if (!r.ok) throw 0; return r.json(); })
+        .then(function (j) {
+          MMF = ((j.feed && j.feed.entry) || []).map(function (e) {
+            var lk = (e.link || []).filter(function (x) { return x.rel === 'alternate'; })[0]; if (!lk) return null;
+            var tp = String((e.title && e.title.$t) || '').split('|').map(function (s) { return s.trim(); });
+            var u; try { u = new URL(lk.href, location.href).pathname; } catch (x) { return null; }
+            return { u: u, t: B(tp[0], tp[1] || tp[0], tp[2] || tp[1] || tp[0]) };
+          }).filter(Boolean);
+        }).catch(function () { MMF = []; }));
+      return Promise.all(jobs);
+    },
+    decks: function () {
+      var out = [], seen = {}, desc = B('بطاقة لكل فرع: الفرع في الوجه، وفروعه في الظهر.', 'One card per branch: the branch on the front, its branches on the back.', 'Her dal için bir kart: önde dal, arkada alt dalları.');
+      Object.keys(MM || {}).sort(function (a, b) { return (MM[b].at || 0) - (MM[a].at || 0); }).forEach(function (id) {
+        var m = MM[id]; seen[m.u] = 1;
+        out.push({ id: 'mm-' + id, t: m.t || { ar: id, en: id, tr: id }, desc: desc, refs: mmBr(id).map(function (b) { return 'mindmap:' + id + ':' + b.k; }) });
+      });
+      (MMF || []).forEach(function (f) {
+        if (seen[f.u]) return;
+        out.push({ id: 'mmu-' + f.u, t: f.t, desc: desc, refs: [], load: function () {
+          return mmFetch(f.u).then(function (x) { return x ? mmBr(x.id).map(function (b) { return 'mindmap:' + x.id + ':' + b.k; }) : []; });
+        } });
+      });
+      return out;
+    },
+    card: function (key) {
+      var i = key.indexOf(':'), id = key.slice(0, i), bk = key.slice(i + 1), m = MM && MM[id], br = mmBr(id);
+      var b = br && br.filter(function (x) { return x.k === bk; })[0]; if (!b) return null;
+      var e = H.log && H.log._load('mindmap').e['mindmap:' + id + ':' + bk], gone = (e && e.d && e.d.m) || [];
+      var title = m.t || b.path.concat([b.node])[0].n, ps = b.path.slice(1);
+      var head = '<p class="hwc-ctx">' + (e ? '<span class="hwc-app">' + bi(MMN) + '</span>' : '') + bi(title) + '</p>' +
+        (ps.length ? '<p class="hwc-mmp">' + bi(mmLangs(function (l) { return ps.map(function (y) { return y.n[l] || y.n.en; }).join(l === 'ar' ? ' ‹ ' : ' › '); })) + '</p>' : '');
+      var nm = '<div class="hwc-big' + (b.node.red ? ' hwc-red' : '') + '">' + bi(b.node.n) + '</div>';
+      var kids = b.node.c, nr = kids.filter(function (c) { return c.red; }).length;
+      return {
+        t: mmLangs(function (l) { return (b.node.n[l] || b.node.n.en) + ' · ' + (title[l] || title.en); }),
+        f: head + nm + '<p class="hwc-q">' + biF(B('اذكر فروعه ({n})', 'Name its branches ({n})', 'Dallarını sayın ({n})'), { n: kids.length }) + '</p>' +
+          (nr ? '<p class="hwc-note">' + biF(B('منها {n} خطرة على الحياة', '{n} of them life-threatening', '{n} tanesi hayatı tehdit eden'), { n: nr }) + '</p>' : ''),
+        b: head + nm.replace('hwc-big', 'hwc-big hwc-big--sm') + '<ul class="hwc-mm">' + kids.map(function (c) {
+          var miss = gone.indexOf(H.mmKey(c.n.en)) > -1;
+          return '<li class="' + (c.red ? 'is-red' : '') + (miss ? ' is-miss' : '') + '">' + (c.red ? '⚠ ' : '') + bi(c.n) + (c.c && c.c.length ? ' <small dir="ltr">+' + c.c.length + '</small>' : '') + '</li>';
+        }).join('') + '</ul>' + (gone.length ? '<p class="hwc-note hwc-mmn">' + bi(B('المعلَّم: ما نسيته في آخر اختبار.', 'Marked: what you forgot in your last test.', 'İşaretli: son sınavda unuttuklarınız.')) + '</p>' : ''),
+        u: okUrl(m.u), src: e ? L.yourMist : null
+      };
     }
   });
 
@@ -397,7 +484,14 @@
     '.hwc-set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--hw-line);font-size:14.5px}' +
     '.hwc-set select{font:inherit;padding:6px 10px;border:1px solid var(--hw-line);border-radius:10px;background:var(--hw-bg);color:var(--hw-ink)}' +
     '.hwc-set input{width:20px;height:20px;accent-color:var(--hw-accent)}' +
-    '.hwc-small{font-size:12.5px;color:var(--hw-muted);margin:10px 0 0;line-height:1.6}' + ECG_CSS;
+    '.hwc-small{font-size:12.5px;color:var(--hw-muted);margin:10px 0 0;line-height:1.6}' +
+    /* mind map branch cards */
+    '.hwc-mmp{margin:-6px 0 8px;font-size:12.5px;line-height:1.6;color:var(--hw-muted)}.hwc-red{color:var(--hw-bad)}' +
+    '.hwc-mm{list-style:none!important;margin:10px auto 0!important;padding:0!important;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}' +
+    '.hwc-mm li{list-style:none!important;margin:0!important;padding:6px 12px!important;border:1.5px solid var(--hw-line);border-radius:11px;background:var(--hw-bg-soft);font-size:14.5px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}' +
+    '.hwc-mm li::before,.hwc-mm li::after{content:none!important;display:none!important}.hwc-mm li::marker{content:none}' +
+    '.hwc-mm li.is-red{color:var(--hw-bad)}.hwc-mm li.is-miss{border-color:var(--hw-bad);background:var(--hw-bad-soft);box-shadow:inset 0 0 0 1px var(--hw-bad)}' +
+    '.hwc-mm small{font-size:11.5px;font-weight:700;color:var(--hw-muted)}.hwc-mmn{margin-top:10px}' + ECG_CSS;
   function inject() { if (d.getElementById('hwc-css')) return; var st = d.createElement('style'); st.id = 'hwc-css'; st.textContent = CSS; d.head.appendChild(st); }
 
   function needAll() {
@@ -444,7 +538,7 @@
       var rec = C.get(cur), src = C.src[split(cur)[0]], now = Date.now();
       var link = view.u ? '<a href="' + H.esc(view.u) + '">' + bi(view.retry ? L.retry : L.open) + '</a>' : '';
       var html = counts(q) + '<section class="hwc-card">' +
-        '<div class="hwc-top"><span class="hwc-src">' + bi(src.label) + '</span>' + (shown ? link : '') + '</div>' +
+        '<div class="hwc-top"><span class="hwc-src">' + bi(view.src || src.label) + '</span>' + (shown ? link : '') + '</div>' +
         '<div class="hwc-face">' + (shown ? view.b : view.f) + '</div></section>';
       if (!shown) html += '<div class="hwc-acts"><button type="button" class="hw-btn hw-btn--accent hwc-show js-show">' + bi(L.show) + '</button></div>';
       else html += '<div class="hwc-gr" role="group">' + [1, 2, 3, 4].map(function (g) {
@@ -479,17 +573,19 @@
         var one = ds.length > 1 && ds.every(function (k) { return k.desc && ds[0].desc && H.t(k.desc) === H.t(ds[0].desc); }) ? ds[0].desc : null;
         html += '<h3 class="hwc-sec">' + bi(s.label) + '</h3>' + (one ? '<p class="hwc-small" style="margin:0">' + bi(one) + '</p>' : '') + '<div class="hwc-decks">' + ds.map(function (k) {
           var have = k.refs.filter(function (r) { return all[r] && !all[r].x; }).length, n = k.refs.length;
-          var btn = k.auto ? '' : have < n
+          var btn = k.auto ? '' : k.load || have < n
             ? '<button type="button" class="hw-btn hw-btn--accent js-add" data-s="' + name + '" data-k="' + H.esc(k.id) + '">' + bi(have ? L.addRest : L.addAll) + '</button>'
             : '<button type="button" class="hw-btn js-rm" data-s="' + name + '" data-k="' + H.esc(k.id) + '">' + bi(L.removeAll) + '</button>';
           return '<div class="hwc-deck"><div><b>' + bi(k.t) + '</b>' + (k.desc && !one ? '<p>' + bi(k.desc) + '</p>' : '') +
-            '<small>' + (k.auto ? have + ' ' + bi(L.cards) : biF(L.added, { h: have, n: n })) + '</small></div>' + btn + '</div>';
+            (k.load ? '' : '<small>' + (k.auto ? have + ' ' + bi(L.cards) : biF(L.added, { h: have, n: n })) + '</small>') + '</div>' + btn + '</div>';
         }).join('') + '</div>';
       });
       p.innerHTML = html || '<p class="hwc-small">' + bi(L.loading) + '</p>';
       function deck(b) { var s = C.src[b.getAttribute('data-s')], id = b.getAttribute('data-k'); return (s.decks() || []).filter(function (k) { return k.id === id; })[0]; }
       p.querySelectorAll('.js-add').forEach(function (b) { b.addEventListener('click', function () {
-        var k = deck(b); if (!k) return; k.refs.forEach(function (r) { C.add(r, { how: 'deck' }); }); app.dirty(); draw();
+        var k = deck(b); if (!k) return;
+        if (k.load) { b.disabled = true; k.load().then(function (refs) { refs.forEach(function (r) { C.add(r, { how: 'deck' }); }); app.dirty(); draw(); }); return; }
+        k.refs.forEach(function (r) { C.add(r, { how: 'deck' }); }); app.dirty(); draw();
       }); });
       p.querySelectorAll('.js-rm').forEach(function (b) { b.addEventListener('click', function () {
         var k = deck(b); if (!k) return;
@@ -570,7 +666,7 @@
     };
     function tab(id, fn) { return { id: id, label: L[id], render: function (p) { views[id] = fn(p, app); } }; }
     /* every source the student uses (plus the deck lists for Browse) loads before the first card */
-    Promise.all([needAll(), need('gloss'), need('ecg'), need('deck')]).then(function () {
+    Promise.all([needAll(), need('gloss'), need('ecg'), need('deck'), need('mindmap')]).then(function () {
       var tabs = H.order([tab('review', reviewTab), tab('mine', mineTab), tab('browse', browseTab), tab('stats', statsTab)], mount.getAttribute('data-order'));
       top = H.tabs(mount.querySelector('.js-top'), { variant: 'line', hash: true, tabs: tabs, onChange: function (id) { var v = views[id]; if (v && v.stale) { v.stale = 0; v.draw(); } } });
     });
