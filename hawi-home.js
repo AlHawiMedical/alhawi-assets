@@ -1,4 +1,4 @@
-/*! © 2026 Dr. Hassan Alduvayhi — All rights reserved.
+/*! © 2026 Dr. Hassan Alduvayhi — All rights reserved. Unauthorized copying or reuse is prohibited.
     SHAM Medical home screen (app-style home page) | v0.1.2 (ar/en/tr) | requires hawi-core.js v0.5.2 (category icons: v0.5.6)
     v0.1.1: "My favourites" tile in the hero (count of hearts → /p/favourites.html)
     v0.1.2: mind maps row = compact cards with no picture: category icon + category + title + items · critical (mm: 1 in ROWS)

@@ -1,3 +1,4 @@
+/*! © 2026 Dr. Hassan Alduvayhi — All rights reserved. Unauthorized copying or reuse is prohibited. */
 /*! Mind maps hub: all maps (search + category) · my maps (favourites + recent) | v0.2.1 (ar/en/tr) | requires hawi-core.js v0.5.4 (icons: v0.5.6)
     Page: <div data-hawi-app="mindmaps"></div> ; tab order: data-order="maps,mine" ; tab in URL: #mine ; category in URL: ?cat=cardio
     Data: Blogger feed of label "Mind Maps" (title "ar | en | tr"; hidden hw-snip "ar ‖ en ‖ tr ‖ mm.<cat>.<nodes>.<red> ‖");

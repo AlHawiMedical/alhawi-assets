@@ -1,3 +1,4 @@
+/*! © 2026 Dr. Hassan Alduvayhi — All rights reserved. Unauthorized copying or reuse is prohibited. */
 /*! Core: i18n helpers (ar/en/tr), tabs engine, accordion, modal, storage (progress + mistakes log), related posts, tab order,
     tooltip shortcodes [[…]] (loads hawi-tt.js on demand), SHAM Cards membership (H.cards) | v0.5.6
     v0.5: H.cards (add / has / off / due) + every new mistake in H.log becomes a card automatically (any app)

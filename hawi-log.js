@@ -1,3 +1,4 @@
+/*! © 2026 Dr. Hassan Alduvayhi — All rights reserved. Unauthorized copying or reuse is prohibited. */
 /*! General mistakes log: every app's mistakes in one page (clinical cases, ECG, later cards / question banks)
     | v0.1.2 (ar/en/tr) | requires hawi-core.js v0.4 (mind maps: v0.5.5)
     v0.1.2: mind maps ("Test yourself"): retry opens the test (#quiz), attempts = full test runs (rec.tries)

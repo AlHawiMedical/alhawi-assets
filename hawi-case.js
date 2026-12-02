@@ -1,3 +1,4 @@
+/*! © 2026 Dr. Hassan Alduvayhi — All rights reserved. Unauthorized copying or reuse is prohibited. */
 /*! Clinical Case app (Play / Review / Discussion) | v0.6.0 (ar/en/tr) | requires hawi-core.js v0.4
     v0.3: investigation results (r) + media, meta (level, tags), discussion links + related posts by tag,
           personal log of mistakes (data-view="progress")

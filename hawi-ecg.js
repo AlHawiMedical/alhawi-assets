@@ -1,3 +1,4 @@
+/*! © 2026 Dr. Hassan Alduvayhi — All rights reserved. Unauthorized copying or reuse is prohibited. */
 /*! ECG Academy: strip engine + Library + Cases + Practice + calipers + academy shell (tabs, deep links, related) | v0.7.4 (ar/en/tr) | requires hawi-core.js v0.4 (hearts: v0.5.2)
    v0.7.4: favourite heart on library rhythms and ECG cases (H.fav)
    v0.7.3: calipers work on touch screens (no more stolen drag), wider grab area, the area between the lines can be dragged along the strip

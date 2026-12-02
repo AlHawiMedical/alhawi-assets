@@ -1,3 +1,4 @@
+/*! © 2026 Dr. Hassan Alduvayhi — All rights reserved. Unauthorized copying or reuse is prohibited. */
 /*! Clinical cases hub: all cases (cards + filters) · random case · cases mistakes log · my progress
     | v0.1.1 (ar/en/tr) | requires hawi-core.js v0.4.1
     v0.1.1: "Favourites" status filter + heart on favourite cards (hearts set in each case, hawi-case v0.5)

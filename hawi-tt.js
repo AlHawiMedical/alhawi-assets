@@ -1,3 +1,4 @@
+/*! © 2026 Dr. Hassan Alduvayhi — All rights reserved. Unauthorized copying or reuse is prohibited. */
 /*! Tooltips + glossary (ar/en/tr) | v0.2.0 | requires hawi-core.js v0.4.2 (card button: v0.5)
     v0.2: glossary tooltips carry "Add to my cards" (SHAM Cards, card gloss:<key>)
     Shortcodes (in app data through H.fmt, or typed in a Blogger post):
