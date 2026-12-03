@@ -58,7 +58,7 @@
   function parse(e) {
     var lk = (e.link || []).filter(function (l) { return l.rel === 'alternate'; })[0]; if (!lk) return null;
     var tp = String((e.title && e.title.$t) || '').split(' | ');
-    var seg = String((e.summary && e.summary.$t) || '').split('‖').map(function (s) { return s.trim(); });
+    var seg = String((e.summary && e.summary.$t) || '').replace(/<!--[\s\S]*?-->/g, '').split('‖').map(function (s) { return s.trim(); });
     var tok = /^mm\.([a-z]+)\.(\d+)\.(\d+)$/.exec(seg[3] || '') || [];
     var labels = (e.category || []).map(function (c) { return c.term; });
     var sp = tok[1] && grp(tok[1]) ? tok[1] : Object.keys(SP).filter(function (k) { return labels.indexOf(SP[k].lb) > -1; })[0] || null;
